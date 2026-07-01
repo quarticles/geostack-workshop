@@ -63,6 +63,24 @@ services:
       timeout: 5s
       retries: 5
 
+  # ── pgAdmin pgpass fixup ─────────────────────────────────────────────────────
+  # libpq/pgAdmin refuse to use a pgpass file unless its permissions are
+  # exactly 600 (owner read/write only) — otherwise auto-login silently
+  # falls back to a password prompt. Git only tracks the executable bit, so
+  # a fresh `git clone` checks pgadmin/pgpass out as 644 (or worse on
+  # Windows), breaking auto-login for anyone but the person who manually
+  # chmod'd it locally. This one-shot container copies the file into a
+  # Docker volume and chmods it there, so the permission bit is always
+  # correct regardless of the host filesystem or how the repo was cloned.
+  pgpass-init:
+    image: alpine:3.20
+    container_name: geostack_pgpass_init
+    restart: "no"
+    volumes:
+      - ./pgadmin/pgpass:/src/pgpass:ro
+      - pgpass_fixed:/fixed
+    command: ["sh", "-c", "cp /src/pgpass /fixed/pgpass && chown 5050:0 /fixed/pgpass && chmod 600 /fixed/pgpass"]
+
   # ── pgAdmin ───────────────────────────────────────────────────────────────────
   # pgAdmin is a web-based interface for PostgreSQL/PostGIS.
   # We'll use it in Block 1 to write and run SQL queries without needing
@@ -84,10 +102,12 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
       - ./pgadmin/servers.json:/pgadmin4/servers.json:ro  # pre-wired connection
-      - ./pgadmin/pgpass:/pgadmin4/pgpass:ro              # auto-login password (libpq pgpass format)
+      - pgpass_fixed:/pgadmin4/pgpassdir                  # auto-login password, permissions fixed by pgpass-init
     depends_on:
       postgis:
         condition: service_healthy   # wait for PostGIS to be ready first
+      pgpass-init:
+        condition: service_completed_successfully
 
   # ── GeoServer ─────────────────────────────────────────────────────────────────
   # GeoServer is a Java-based map server that publishes spatial data as
@@ -187,3 +207,4 @@ volumes:
   pgadmin_data:
   geoserver_data:
   gdal_tmp:
+  pgpass_fixed:
