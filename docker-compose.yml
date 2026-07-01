@@ -97,11 +97,13 @@ services:
       PGADMIN_DEFAULT_PASSWORD: workshop
       PGADMIN_CONFIG_SERVER_MODE: "False"          # single-user desktop mode
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"   # skip extra password
+    entrypoint: ["sh", "/reimport-servers.sh"]  # force servers.json re-import on every start
     ports:
       - "15050:80"
     volumes:
       - pgadmin_data:/var/lib/pgadmin
       - ./pgadmin/servers.json:/pgadmin4/servers.json:ro  # pre-wired connection
+      - ./pgadmin/reimport-servers.sh:/reimport-servers.sh:ro
       - pgpass_fixed:/pgadmin4/pgpassdir                  # auto-login password, permissions fixed by pgpass-init
     depends_on:
       postgis:
