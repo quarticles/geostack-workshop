@@ -1,0 +1,14 @@
+# OSM data — too large for GitHub; download instructions in README.md
+data/timisoara.osm
+
+# Internal/instructor-only files
+TEST_CHECKLIST.md
+docs/presenter-notes.html
+docs/.archive/
+
+# macOS
+.DS_Store
+
+# pgAdmin session data (if written locally)
+pgadmin/pgadmin4.db
+pgadmin/sessions/

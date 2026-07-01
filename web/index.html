@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Is Timișoara a Liveable City?</title>
+
+  <!--
+    Leaflet is a JavaScript library for interactive web maps.
+    We load it from unpkg (a public CDN) — no installation needed.
+    It gives us: a map, tile layers, markers, popups, and GeoJSON support.
+  -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* Full-screen layout: header + map filling the remaining height */
+    body { font-family: sans-serif; display: flex; flex-direction: column; height: 100vh; }
+    header {
+      background: #1a2b3c; color: white;
+      padding: 10px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 1rem; font-weight: 600; }
+    header span { font-size: 0.75rem; opacity: 0.5; }
+    #map { flex: 1; }
+
+    /* Floating layer control panel — position:absolute sits on top of the map */
+    #panel {
+      position: absolute; top: 56px; right: 10px; z-index: 1000;
+      background: white; border-radius: 6px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      min-width: 220px; font-size: 0.82rem;
+    }
+    #panel h2 {
+      font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: #1a2b3c; margin-bottom: 10px;
+    }
+    .layer-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; cursor: pointer; }
+    .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+    hr { border: none; border-top: 1px solid #eee; margin: 10px 0; }
+    #status { font-size: 0.7rem; color: #888; margin-top: 6px; line-height: 1.5; }
+    #status.ok    { color: #27ae60; }
+    #status.error { color: #e74c3c; }
+
+    /* Sub-legend for the scored hotspot zones */
+    .zone-legend { padding-left: 22px; margin: 2px 0 4px; }
+    .zone-row    { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: #555; margin-bottom: 3px; }
+    .zone-sw     { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+    /* Opacity sliders */
+    .op-row    { display: flex; align-items: center; gap: 6px; padding-left: 22px; margin: 0 0 10px; }
+    .op-slider { flex: 1; cursor: pointer; accent-color: #1a2b3c; height: 3px; }
+    .op-val    { font-size: 0.65rem; color: #aaa; min-width: 28px; text-align: right; font-family: monospace; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌍 Is Timișoara a Liveable City?</h1>
+  <span>FOSS4G Europe 2026 · Workshop · Quarticle</span>
+</header>
+
+<div id="map"></div>
+
+<div id="panel">
+  <h2>Layers</h2>
+
+  <label class="layer-row">
+    <input type="checkbox" id="tog-hotspots" checked>
+    <span>Liveability Zones</span>
+  </label>
+  <div class="zone-legend">
+    <div class="zone-row"><div class="zone-sw" style="background:#238b45"></div>Excellent</div>
+    <div class="zone-row"><div class="zone-sw" style="background:#78c679"></div>Good</div>
+    <div class="zone-row"><div class="zone-sw" style="background:#fedf5a"></div>Fair</div>
+  </div>
+  <div class="op-row">
+    <input type="range" class="op-slider" id="op-hotspots" min="0" max="1" step="0.05" value="1">
+    <span class="op-val" id="opv-hotspots">100%</span>
+  </div>
+
+  <label class="layer-row">
+    <input type="checkbox" id="tog-parks" checked>
+    <div class="swatch" style="background:rgba(46,139,87,0.5);border:2px solid #1a5c38"></div>
+    Parks &amp; Green Spaces
+  </label>
+  <div class="op-row">
+    <input type="range" class="op-slider" id="op-parks" min="0" max="1" step="0.05" value="1">
+    <span class="op-val" id="opv-parks">100%</span>
+  </div>
+
+  <label class="layer-row">
+    <input type="checkbox" id="tog-services" checked>
+    <div class="swatch" style="background:rgba(52,152,219,0.8);border-radius:50%;border:2px solid #2980b9"></div>
+    Essential Services
+  </label>
+  <div class="op-row">
+    <input type="range" class="op-slider" id="op-services" min="0" max="1" step="0.05" value="1">
+    <span class="op-val" id="opv-services">100%</span>
+  </div>
+
+  <hr>
+
+  <div style="font-size:0.7rem;color:#666;line-height:1.75">
+    <strong style="color:#444">Liveability score</strong><br>
+    <span style="color:#238b45">●</span> Excellent — ≤200m park + ≤250m service<br>
+    <span style="color:#78c679">●</span> Good &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— ≤400m park + ≤500m service<br>
+    <span style="color:#c8a800">●</span> Fair &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— ≤600m park + ≤750m service
+  </div>
+
+  <div id="status">Connecting to GeoServer…</div>
+</div>
+
+<script>
+  // ── Connection details ──────────────────────────────────────────────────────
+  // GeoServer is running locally on port 18080.
+  // 'workshop' is the workspace we created in Block 3.
+  const GS = 'http://localhost:18080/geoserver';
+  const WS = 'workshop';
+
+  // ── Map initialisation ──────────────────────────────────────────────────────
+  // L.map('map') creates a Leaflet map inside the <div id="map"> element.
+  // setView([lat, lon], zoom) centres the map on Timișoara city centre.
+  const map = L.map('map').setView([45.7489, 21.2257], 13);
+
+  // CartoDB Positron — light grey/white basemap, minimal labels.
+  // Good for thematic analysis: the basemap recedes, your data layers stand out.
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  const st = document.getElementById('status');
+
+  // ── WMS layers (Web Map Service) ────────────────────────────────────────────
+  // WMS is an OGC standard where the server renders the map and sends back
+  // PNG tiles. The browser just displays images — it receives no raw data.
+  // This is efficient for complex polygon layers like parks and hotspots.
+  //
+  // L.tileLayer.wms() creates a WMS tile layer.
+  // 'layers' specifies which layer GeoServer should render.
+  // 'transparent: true' keeps the tile background clear so layers stack.
+  const wms = name => L.tileLayer.wms(`${GS}/wms`, {
+    layers:      `${WS}:${name}`,
+    format:      'image/png',
+    transparent: true,
+    version:     '1.1.1'
+  });
+
+  const hotspots = wms('liveability_hotspots').addTo(map);
+  const parks    = wms('parks').addTo(map);
+
+  // ── WFS layer (Web Feature Service) ────────────────────────────────────────
+  // WFS is the other OGC standard — instead of rendered tiles, the server
+  // sends the raw feature data as GeoJSON. The browser draws each feature
+  // itself, which means we can attach popups and style by attribute.
+  //
+  // We use WFS for the services layer so students can click each dot to see
+  // the service name and category.
+
+  const catColor = {
+    education: '#3498db',   // blue
+    healthcare: '#e74c3c',  // red
+    pharmacy:   '#9b59b6',  // purple
+    food:       '#e67e22',  // orange
+    other:      '#95a5a6'   // grey
+  };
+
+  const services = L.layerGroup().addTo(map);
+
+  // fetch() is the browser's built-in function for making HTTP requests.
+  // We ask GeoServer for the services layer in GeoJSON format.
+  fetch(
+    `${GS}/ows?service=WFS&version=2.0.0&request=GetFeature` +
+    `&typeName=${WS}:services&outputFormat=application/json&maxFeatures=1000`
+  )
+    .then(response => response.json())
+    .then(geojson => {
+      // L.geoJSON() reads a GeoJSON FeatureCollection and draws each feature.
+      L.geoJSON(geojson, {
+
+        // pointToLayer: called for each point feature — returns the marker to use.
+        // L.circleMarker draws a circle whose size stays fixed as you zoom.
+        pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+          radius:      6,
+          fillColor:   catColor[feature.properties.category] || '#95a5a6',
+          color:       '#fff',   // white border
+          weight:      1.5,
+          fillOpacity: 0.9
+        }),
+
+        // onEachFeature: called once per feature — attach a popup here.
+        onEachFeature: (feature, layer) => {
+          const p     = feature.properties;
+          const color = catColor[p.category] || '#95a5a6';
+          layer.bindPopup(
+            `<strong>${p.name}</strong><br>` +
+            `<span style="color:${color}">${p.category}</span>`
+          );
+        }
+      }).addTo(services);
+
+      st.textContent = '✓ All layers loaded';
+      st.className   = 'ok';
+    })
+    .catch(() => {
+      st.innerHTML = 'GeoServer not ready yet.<br>Wait a moment and refresh.';
+      st.className = 'error';
+    });
+
+  // ── Layer toggles ───────────────────────────────────────────────────────────
+  // Each checkbox in the panel adds or removes a layer from the map.
+  // map.addLayer() / map.removeLayer() are the Leaflet methods for this.
+  const toggles = {
+    'tog-hotspots': hotspots,
+    'tog-parks':    parks,
+    'tog-services': services
+  };
+  Object.entries(toggles).forEach(([id, layer]) => {
+    document.getElementById(id).addEventListener('change', e => {
+      e.target.checked ? map.addLayer(layer) : map.removeLayer(layer);
+    });
+  });
+
+  // ── Opacity sliders ─────────────────────────────────────────────────────────
+  // WMS layers expose setOpacity(0–1) directly.
+  // The GeoJSON services layer is a LayerGroup — we iterate and call setStyle().
+  function wireOpacity(sliderId, valId, setFn) {
+    const slider = document.getElementById(sliderId);
+    const lbl    = document.getElementById(valId);
+    slider.addEventListener('input', () => {
+      const v = parseFloat(slider.value);
+      lbl.textContent = Math.round(v * 100) + '%';
+      setFn(v);
+    });
+  }
+
+  wireOpacity('op-hotspots', 'opv-hotspots', v => hotspots.setOpacity(v));
+  wireOpacity('op-parks',    'opv-parks',    v => parks.setOpacity(v));
+  wireOpacity('op-services', 'opv-services', v => {
+    services.eachLayer(l => l.setStyle({ fillOpacity: v * 0.9, opacity: v }));
+  });
+
+  // ── Block 4 console exercises ───────────────────────────────────────────────
+  // Open the browser DevTools (F12) and try these in the Console tab.
+  console.log('%c🌍 Is Timișoara a Liveable City?', 'font-size:1.1rem;font-weight:bold;color:#1a2b3c');
+  console.log('');
+  console.log('Block 4 exercises — paste into the Console:');
+  console.log('');
+  console.log('// Zoom into the city centre');
+  console.log('map.setView([45.7489, 21.2257], 15)');
+  console.log('');
+  console.log('// Drop a marker anywhere on the map');
+  console.log('L.marker([45.7489, 21.2257]).addTo(map).bindPopup("I live here!").openPopup()');
+  console.log('');
+  console.log('// The WFS endpoint — open in a new browser tab');
+  console.log(`"${GS}/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=${WS}:services&outputFormat=application/json"`);
+</script>
+
+</body>
+</html>
