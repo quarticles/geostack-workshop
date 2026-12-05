@@ -70,14 +70,14 @@ ORDER BY count DESC;
 -- a pair of coordinates. Note the order: longitude first, then latitude.
 --
 -- Try swapping the coordinates below to explore different neighbourhoods:
---   Piața Victoriei (city centre): 21.2257, 45.7489
+--   Piața Victoriei (city centre): 21.2253, 45.7529
 --   UVT campus:                    21.231505, 45.747116
 
 SELECT name, category, geom
 FROM workshop.v_services
 WHERE ST_DWithin(
   geom::geography,
-  ST_SetSRID(ST_MakePoint(21.2257, 45.7489), 4326)::geography,  -- swap coords above to explore
+  ST_SetSRID(ST_MakePoint(21.2253, 45.7529), 4326)::geography,  -- Piața Victoriei (try 21.231505, 45.747116: UVT)
   500   -- 500 metres radius
 )
 ORDER BY category, name;

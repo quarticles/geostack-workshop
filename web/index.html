@@ -127,7 +127,7 @@
   // ── Map initialisation ──────────────────────────────────────────────────────
   // L.map('map') creates a Leaflet map inside the <div id="map"> element.
   // setView([lat, lon], zoom) centres the map on Timișoara city centre.
-  const map = L.map('map').setView([45.7489, 21.2257], 13);
+  const map = L.map('map').setView([45.7529, 21.2253], 13);
 
   // CartoDB Positron — light grey/white basemap, minimal labels.
   // Good for thematic analysis: the basemap recedes, your data layers stand out.
@@ -275,10 +275,10 @@
   console.log('Block 4 exercises — paste into the Console:');
   console.log('');
   console.log('// Zoom into the city centre');
-  console.log('map.setView([45.7489, 21.2257], 15)');
+  console.log('map.setView([45.7529, 21.2253], 15)');
   console.log('');
   console.log('// Drop a marker anywhere on the map');
-  console.log('L.marker([45.7489, 21.2257]).addTo(map).bindPopup("I live here!").openPopup()');
+  console.log('L.marker([45.7529, 21.2253]).addTo(map).bindPopup("I live here!").openPopup()');
   console.log('');
   console.log('// The WFS endpoint — open in a new browser tab');
   console.log(`"${GS}/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=${WS}:services&outputFormat=application/json"`);
