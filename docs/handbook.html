@@ -563,15 +563,15 @@ docker pull alpine:3.20</pre>
 
       <h3>Step 4 — Start the stack</h3>
       <div class="card">
-        <p>Open a terminal inside the <code>geostack/</code> workshop folder and run:</p>
+        <p>Open a terminal inside the <code>geostack-workshop</code> folder and run:</p>
         <pre>docker compose up -d</pre>
         <div class="callout callout-info" style="margin:0.6rem 0 0">
           <span class="callout-icon">🪟</span>
-          <span><strong>Windows:</strong> use <strong>PowerShell</strong> or <strong>Windows Terminal</strong> — right-click inside the <code>geostack/</code> folder and choose <em>Open in Terminal</em>. Avoid the old Command Prompt; some commands behave differently there.</span>
+          <span><strong>Windows:</strong> use <strong>PowerShell</strong> or <strong>Windows Terminal</strong> — right-click inside the <code>geostack-workshop</code> folder and choose <em>Open in Terminal</em>. Avoid the old Command Prompt; some commands behave differently there.</span>
         </div>
-        <p style="margin-top:0.75rem">This starts the stack in the background. Each launch also loads the Timișoara OSM data (shipped in the <code>data/</code> folder — no internet needed) and runs the liveability analysis automatically — this takes about <strong>1–2 minutes</strong>. Once it's had time to run, confirm it completed:</p>
-        <pre>docker compose logs --tail 5 analysis</pre>
-        <p>You should see <code>ANALYSIS COMPLETE</code> at the end of the output. This command works identically on Windows, macOS, and Linux.</p>
+        <p style="margin-top:0.75rem">This starts the stack in the background. Each launch also loads the Timișoara OSM data (shipped in the <code>data/</code> folder — no internet needed) and runs the liveability analysis automatically — this takes about <strong>1–2 minutes</strong>. Once it's had time to run, check it:</p>
+        <pre>docker compose run --rm check</pre>
+        <p>You should see a ✓ line per service and <code>Ready.</code> at the end. If a line shows ✗, the arrow under it says what to do. <em>"GeoServer layers not published yet"</em> is expected — you publish them in Block 3. This command works identically on Windows, macOS, and Linux.</p>
       </div>
 
       <div class="callout callout-tip">
@@ -592,8 +592,7 @@ docker pull alpine:3.20</pre>
           <tr>
             <td><strong>pgAdmin</strong></td>
             <td><a href="http://localhost:15050" target="_blank" class="url-link">http://localhost:15050</a></td>
-            <td><span class="mono">workshop@foss4g.eu</span></td>
-            <td><span class="mono">workshop</span></td>
+            <td colspan="2"><span style="color:var(--muted);font-size:0.8rem">no login needed</span></td>
           </tr>
           <tr>
             <td><strong>GeoServer</strong></td>
@@ -606,7 +605,7 @@ docker pull alpine:3.20</pre>
 
       <div class="callout callout-tip">
         <span class="callout-icon">✓</span>
-        <span>pgAdmin is pre-configured — it connects to PostGIS automatically. Just log in and the <strong>workshop</strong> server will already be there in the left panel.</span>
+        <span>pgAdmin is pre-configured and opens without a login. In the left panel, <strong>Servers → Workshop → geoworkshop (PostGIS)</strong> is already connected to the database.</span>
       </div>
 
       <h3>PostGIS connection details (for QGIS — Block 2)</h3>
@@ -632,8 +631,8 @@ docker pull alpine:3.20</pre>
       <div class="callout callout-info">
         <span class="callout-icon">ℹ</span>
         <span>
-          <strong>Opening the Query Tool:</strong> log in to pgAdmin at <code>localhost:15050</code> →
-          expand <em>Servers → workshop → Databases → geoworkshop → Schemas → workshop</em> in the left panel →
+          <strong>Opening the Query Tool:</strong> open pgAdmin at <code>localhost:15050</code> →
+          expand <em>Servers → Workshop → geoworkshop (PostGIS) → Databases → geoworkshop → Schemas → workshop</em> in the left panel →
           click the database name → <strong>Tools → Query Tool</strong>.
           Paste each query, then press <strong>F5</strong> (or the play button) to run it.
         </span>

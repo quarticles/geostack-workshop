@@ -1,5 +1,5 @@
-# OSM data — too large for GitHub; download instructions in README.md
-data/timisoara.osm
+# Instructor download used to rebuild data/timisoara.osm.pbf (see README)
+*-latest.osm.pbf
 
 # Internal/instructor-only files
 TEST_CHECKLIST.md

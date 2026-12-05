@@ -68,39 +68,42 @@ docker images
 
 ---
 
-## 4. Test your setup (once you have the workshop folder)
+## 4. Get the workshop folder and test it
 
-You will receive the `geostack/` workshop folder via USB stick or download link at the start of the workshop (or in advance if shared beforehand).
+Download the workshop folder — either way works:
 
-Once you have it, open a terminal **inside the `geostack/` folder** and run:
+- **With git:** `git clone https://github.com/quarticles/geostack-workshop.git`
+- **Without git:** open https://github.com/quarticles/geostack-workshop → *Code* → *Download ZIP*, then unzip it.
+
+Open a terminal **inside the `geostack-workshop` folder** and run:
 
 ```
 docker compose up -d
 ```
 
-> **Windows:** open **PowerShell** or **Windows Terminal** (right-click inside the `geostack/` folder → *Open in Terminal*). Avoid the old Command Prompt — some commands behave differently there.
+> **Windows:** open **PowerShell** or **Windows Terminal** (right-click inside the `geostack-workshop` folder → *Open in Terminal*). Avoid the old Command Prompt — some commands behave differently there.
 
-Each launch loads the Timișoara map data (shipped in the `data/` folder, no internet needed) and runs the liveability analysis automatically. **Wait 1–2 minutes**, then confirm the analysis completed:
+Each launch loads the Timișoara map data (shipped in the `data/` folder, no internet needed) and runs the liveability analysis automatically. **Wait 1–2 minutes**, then run the check:
 
 ```
-docker compose logs --tail 5 analysis
+docker compose run --rm check
 ```
 
-You should see `ANALYSIS COMPLETE` at the end. This command works on Windows, macOS, and Linux.
+You should see a ✓ line per service and `Ready.` at the end. If a line shows ✗, the arrow under it says what to do. The line *"GeoServer layers not published yet"* is expected — you publish them in Block 3.
 
-### Verify all three services are running
+### Open the three web pages
 
-Open these URLs in your browser:
+| Service | URL | Login |
+|---------|-----|-------|
+| Web Map | http://localhost:13000 | none |
+| pgAdmin | http://localhost:15050 | none — opens straight away |
+| GeoServer | http://localhost:18080/geoserver | `admin` / `geoserver` |
 
-| Service | URL | Username | Password |
-|---------|-----|----------|----------|
-| Web Map | http://localhost:13000 | — | — |
-| pgAdmin | http://localhost:15050 | `workshop@foss4g.eu` | `workshop` |
-| GeoServer | http://localhost:18080/geoserver | `admin` | `geoserver` |
+**pgAdmin** is pre-configured: in the left panel, *Servers → Workshop → geoworkshop (PostGIS)* is already connected to the database.
 
-**pgAdmin** is pre-configured — once you log in, the PostGIS database connection is already set up. No manual configuration needed.
+The web map shows only the basemap until you publish the layers in Block 3 — that's expected.
 
-If all three URLs load — you're ready. See you in Timișoara!
+If all three pages load — you're ready. See you in Timișoara!
 
 ### PostGIS connection details (you'll need these in Block 2 · QGIS)
 
@@ -123,7 +126,7 @@ Keep these handy for the workshop:
 - [ ] Docker Desktop installed and running
 - [ ] QGIS (LTR) installed and tested
 - [ ] Docker images pulled (step 3 above)
-- [ ] Workshop folder `geostack/` on your machine
+- [ ] Workshop folder `geostack-workshop` on your machine, `docker compose run --rm check` says `Ready.`
 
 ---
 
