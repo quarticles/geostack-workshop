@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is Timișoara a Liveable City? · Workshop workbook</title>
+<meta name="description" content="Hands-on workshop: analyse urban liveability in Timișoara with PostGIS, QGIS, GeoServer and Leaflet. FOSS4G Europe 2026.">
+<link rel="icon" href="assets/quarticle-logo.svg" type="image/svg+xml">
+<style>
+:root{
+  /* Quarticle brand: blue #0002e9, navy #030637, indigo-50 #e5e5fc, teal #00d1c6 */
+  --bg:#ffffff; --bg2:#f6f7fb; --fg:#111827; --muted:#4b5380; --line:#dcdde9;
+  --accent:#0002e9; --accent-soft:#e5e5fc; --navy:#030637; --teal:#00d1c6;
+  --ok:#1e7d4f; --ok-soft:#e4f4ec; --warn:#9a5b00; --warn-soft:#fdf3e1;
+  --inst:#6a3fa0; --inst-soft:#f1eafa; --code:#f0f1f7;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --head:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Open Sans",system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--head);line-height:1.25;color:var(--navy)}
+h2{margin:0 0 .2em;font-size:1.6em}
+h3{margin:1.6em 0 .4em;font-size:1.12em}
+code,pre{font-family:var(--mono);font-size:.88em}
+code{background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.8em 1em;border-radius:6px;overflow-x:auto;position:relative;margin:.6em 0;line-height:1.45}
+pre code{background:none;padding:0;font-size:1em}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 .35em;background:var(--bg2)}
+.ui{font-weight:600}
+table{border-collapse:collapse;width:100%;margin:.6em 0;font-size:.94em}
+th,td{border:1px solid var(--line);padding:.4em .6em;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:var(--bg2)}
+
+/* layout */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.8em;padding:.5em 1em;background:var(--bg);border-bottom:1px solid var(--line)}
+.top img{height:32px;display:block}
+.top .brand{font-family:var(--head);font-weight:700;white-space:nowrap;color:var(--navy)}
+.top .brand small{font-weight:400;color:var(--muted)}
+.top .spacer{flex:1}
+.top select{display:none;max-width:52vw}
+.top label{font-size:.85em;color:var(--muted);display:flex;align-items:center;gap:.35em;white-space:nowrap;cursor:pointer}
+.bar{height:4px;background:var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1180px;margin:0 auto}
+nav.toc{position:sticky;top:60px;align-self:start;height:calc(100vh - 60px);overflow:auto;padding:1.2em .8em 2em 1em;border-right:1px solid var(--line);font-size:.93em}
+nav.toc a{display:flex;justify-content:space-between;gap:.5em;padding:.3em .5em;border-radius:5px;text-decoration:none;color:var(--fg)}
+nav.toc a:hover{background:var(--bg2)}
+nav.toc a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+nav.toc a .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85em}
+nav.toc a.done .n{color:var(--ok);font-weight:700}
+nav.toc .grp{margin:1em .5em .3em;font-size:.75em;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+main{padding:1.5em 2em 6em;min-width:0}
+section.ch{padding:1.6em 0 2em;border-bottom:1px solid var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 1em;font-size:.85em}
+.tag{padding:.1em .6em;border-radius:99px;background:var(--bg2);color:var(--muted);border:1px solid var(--line)}
+.tag.home{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.goal{font-size:1.02em;color:var(--muted);margin:.2em 0 1em}
+
+/* steps */
+ol.steps{list-style:none;padding:0;margin:.6em 0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:.55em .6em .55em 3.1em;border-radius:6px;margin:.15em 0}
+ol.steps>li:hover{background:var(--bg2)}
+ol.steps>li>input[type=checkbox]{position:absolute;left:.6em;top:.78em;width:1.15em;height:1.15em;accent-color:var(--ok);cursor:pointer}
+ol.steps>li::before{content:counter(s)".";position:absolute;left:2em;top:.55em;color:var(--muted);font-size:.85em;font-variant-numeric:tabular-nums}
+ol.steps>li.checked>.txt{opacity:.55}
+.form{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.25em .8em;margin:.4em 0;font-size:.94em}
+.form>span:nth-child(odd){color:var(--muted)}
+
+/* callouts */
+.box{border-left:4px solid var(--line);background:var(--bg2);padding:.7em 1em;border-radius:0 6px 6px 0;margin:1em 0}
+.box>b:first-child{display:block;margin-bottom:.2em}
+.box p{margin:.3em 0}
+.box ul{margin:.3em 0;padding-left:1.2em}
+.box.check{border-color:var(--ok);background:var(--ok-soft)}
+.box.check>b:first-child{color:var(--ok)}
+.box.concept{border-color:var(--accent);background:var(--accent-soft)}
+.box.concept>b:first-child{color:var(--accent)}
+.box.warn{border-color:var(--warn);background:var(--warn-soft)}
+.box.warn>b:first-child{color:var(--warn)}
+.box.doc{font-size:.92em}
+.box.inst{border-color:var(--inst);background:var(--inst-soft);display:none}
+.box.inst>b:first-child{color:var(--inst)}
+body.instructor .box.inst{display:block}
+
+/* copy */
+.cp{position:absolute;top:.4em;right:.4em;font:12px system-ui,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:4px;padding:.15em .5em;cursor:pointer;opacity:.85}
+.cp:hover{opacity:1;color:var(--accent)}
+code.c{cursor:pointer;border:1px dashed var(--line)}
+code.c:hover{border-color:var(--accent)}
+code.c.copied,.cp.copied{outline:2px solid var(--ok)}
+
+/* tabs */
+.tabs{margin:.8em 0}
+.tabs .tb{display:flex;gap:.3em;border-bottom:1px solid var(--line)}
+.tabs .tb button{font:inherit;font-size:.9em;border:1px solid transparent;border-bottom:none;background:none;color:var(--muted);padding:.35em .9em;border-radius:6px 6px 0 0;cursor:pointer;margin-bottom:-1px}
+.tabs .tb button.on{border-color:var(--line);background:var(--bg);color:var(--fg);font-weight:600}
+.tabs .tp{display:none;padding:.4em 0}
+.tabs .tp.on{display:block}
+
+/* overview bits */
+.hero{padding:2em 0 1.2em;border-bottom:1px solid var(--line)}
+.hero .kicker{font-size:.78em;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:2.2em;margin:.2em 0 .3em}
+.hero p{margin:.3em 0;color:var(--muted)}
+.hero p.author{color:var(--fg);font-weight:600;margin-top:.8em}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8em;margin:1.2em 0 0}
+.how div{border:1px solid var(--line);border-radius:8px;padding:.8em 1em;background:var(--bg2);font-size:.92em}
+.how div b{display:block;color:var(--navy)}
+.pipe{display:flex;flex-wrap:wrap;align-items:center;gap:.4em;margin:.8em 0}
+.pipe span{border:1px solid var(--line);border-radius:8px;padding:.35em .8em;background:var(--bg2);font-size:.9em}
+.pipe span small{display:block;color:var(--muted);font-size:.8em}
+.pipe i{color:var(--muted);font-style:normal}
+.score{display:flex;align-items:center;gap:.7em;padding:.45em .8em;border-radius:6px;margin:.3em 0;font-size:.94em}
+.score i{width:16px;height:16px;border-radius:3px;flex-shrink:0}
+.score b{min-width:7.5em}
+footer{color:var(--muted);font-size:.85em;padding:2em 0}
+button.reset{font:inherit;font-size:.85em;color:var(--muted);background:none;border:1px solid var(--line);border-radius:5px;padding:.2em .7em;cursor:pointer}
+
+@media (max-width:1000px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  nav.toc{display:none}
+  .top select{display:block}
+  .top .brand small{display:none}
+  main{padding:1em 16px 5em}
+}
+@media (max-width:560px){
+  .top .brand{display:none}
+  .form{grid-template-columns:minmax(0,1fr)}
+  .form>span:nth-child(odd){margin-top:.4em}
+}
+@media print{
+  .top,nav.toc,.cp,.bar,button.reset{display:none}
+  .wrap{display:block}
+  .tabs .tp{display:block}
+}
+</style>
+<!-- Optional, not published: instructor notes (see instructor-notes.example.js) -->
+<script src="instructor-notes.js" onerror="this.remove()"></script>
+</head>
+<body>
+
+<header class="top">
+  <a href="https://quarticle.ch"><img src="assets/quarticle-logo.svg" alt="Quarticle"></a>
+  <span class="brand">Liveable Timișoara <small>· workbook</small></span>
+  <select id="jump" aria-label="Chapter"></select>
+  <span class="spacer"></span>
+  <button class="reset" id="reset" type="button" title="Untick every step, e.g. at the start of a new session">Reset ticks</button>
+  <label id="inst-label" hidden title="Instructor notes: timing, talking points, common pitfalls"><input id="inst" type="checkbox"> Instructor</label>
+</header>
+<div class="bar"><i id="bar"></i></div>
+
+<div class="wrap">
+<nav class="toc" id="toc" aria-label="Contents"></nav>
+
+<main>
+
+<div class="hero">
+  <div class="kicker">FOSS4G Europe 2026 · Timișoara · Workshop</div>
+  <h1>Is Timișoara a Liveable City?</h1>
+  <p>The open-source geospatial stack: PostGIS · QGIS · GeoServer · Leaflet</p>
+  <p>Beginner level, no GIS experience needed · 90 minutes · Windows, macOS, Linux</p>
+  <p class="author">Ionut Ungurianu · Lead GIS Engineer @ Quarticle</p>
+  <p>Questions before the workshop? <a href="https://github.com/quarticles/geostack-workshop/issues">Open an issue on GitHub</a>.</p>
+  <div class="how">
+    <div><b>1 · Before you come</b>Do <a href="#ch0">chapter 0 (Setup)</a> at home. It downloads about 2 GB.</div>
+    <div><b>2 · Tick the steps</b>Every step has a checkbox. Your progress is saved in this browser.</div>
+    <div><b>3 · Copy, don't type</b>Code blocks have a <span class="ui">Copy</span> button. Values with a dashed border copy on click.</div>
+  </div>
+</div>
+
+<!-- ============================== Overview ============================== -->
+<section class="ch" id="overview" data-title="The question" data-n="" data-grp="Start">
+  <h2>The question</h2>
+  <p>Timișoara was European Capital of Culture in 2023. It has parks, schools, pharmacies and markets, but are they spread fairly? Which neighbourhoods have a park <em>and</em> everyday services within a short walk, and which do not?</p>
+  <p>You answer that with OpenStreetMap data and four open-source tools: <b>PostGIS</b> analyses the data, <b>QGIS</b> shows it on a desktop map, <b>GeoServer</b> publishes it as standard web services and <b>Leaflet</b> displays it in a browser.</p>
+
+  <h3>The pipeline</h3>
+  <div class="pipe">
+    <span>OpenStreetMap<small>raw data</small></span><i>→</i>
+    <span>GDAL / ogr2ogr<small>OSM → PostGIS</small></span><i>→</i>
+    <span>PostGIS<small>spatial analysis</small></span><i>→</i>
+    <span>GeoServer<small>WMS / WFS</small></span><i>→</i>
+    <span>Leaflet<small>web map</small></span>
+  </div>
+  <p>The first two arrows run automatically when you start the stack. You do the rest.</p>
+
+  <h3>The liveability score</h3>
+  <p>The analysis scores every part of the city by walking distance to the nearest park and the nearest essential service (school, clinic, pharmacy, food shop). The result is three non-overlapping zones, like isochrone rings:</p>
+  <div class="score" style="background:#e8f5e9"><i style="background:#238b45"></i><b>3 · Excellent</b>≤ 200 m to a park and ≤ 250 m to a service</div>
+  <div class="score" style="background:#f1f8e9"><i style="background:#78c679"></i><b>2 · Good</b>≤ 400 m to a park and ≤ 500 m to a service</div>
+  <div class="score" style="background:#fffde7"><i style="background:#fedf5a"></i><b>1 · Fair</b>≤ 600 m to a park and ≤ 750 m to a service</div>
+
+  <h3>The plan</h3>
+  <table>
+    <thead><tr><th>Time</th><th>Chapter</th><th>Tool</th><th>What you do</th></tr></thead>
+    <tbody>
+      <tr><td>at home</td><td><a href="#ch0">0 · Setup</a></td><td>Docker, QGIS</td><td>Install, download, test</td></tr>
+      <tr><td>0–5 min</td><td><a href="#ch0">0 · Setup</a></td><td>Terminal</td><td>Start the stack, run the check</td></tr>
+      <tr><td>5–30 min</td><td><a href="#ch1">1 · PostGIS</a></td><td>pgAdmin</td><td>Six spatial SQL queries</td></tr>
+      <tr><td>30–50 min</td><td><a href="#ch2">2 · QGIS</a></td><td>QGIS</td><td>Connect, load and style the layers</td></tr>
+      <tr><td>50–70 min</td><td><a href="#ch3">3 · GeoServer</a></td><td>GeoServer</td><td>Publish the layers as WMS and WFS</td></tr>
+      <tr><td>70–85 min</td><td><a href="#ch4">4 · Web map</a></td><td>Browser</td><td>Explore the Leaflet map</td></tr>
+      <tr><td>85–90 min</td><td><a href="#ch5">5 · Wrap-up</a></td><td>—</td><td>Recap, questions, clean up</td></tr>
+    </tbody>
+  </table>
+  <div class="box inst" data-note="overview"></div>
+</section>
+
+<!-- ============================== 0 Setup ============================== -->
+<section class="ch" id="ch0" data-title="Setup" data-n="0" data-grp="Start">
+  <h2>0. Setup</h2>
+  <div class="meta"><span class="tag home">at home · ~30 min</span><span class="tag">result: <code>Ready.</code></span></div>
+  <p class="goal">Install Docker and QGIS, download the images, start the stack once and check it.</p>
+
+  <div class="box warn"><b>Please do this chapter at home</b>It downloads about 2 GB. On conference Wi-Fi that can take more than 30 minutes. You need 8 GB of RAM and 10 GB of free disk space.</div>
+
+  <h3>0.1 Docker Desktop</h3>
+  <p>Docker runs the whole stack (PostGIS, pgAdmin, GeoServer, the web map) with one command, so you install none of them yourself.</p>
+  <div class="tabs">
+    <div class="tb"><button data-os="win">Windows</button><button data-os="mac">macOS</button><button data-os="linux">Linux</button></div>
+    <div class="tp">Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop for Windows</a> and start it. Use <b>PowerShell</b> or <b>Windows Terminal</b> for every command on this page, not the old Command Prompt.</div>
+    <div class="tp">Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop for Mac</a> (Apple silicon or Intel) and start it. Use the <b>Terminal</b> app.</div>
+    <div class="tp">Install <a href="https://docs.docker.com/engine/install/">Docker Engine</a> with the Compose plugin for your distribution.</div>
+  </div>
+  <ol class="steps">
+    <li>Open a terminal and check that both commands print a version number, not an error:
+<pre><code>docker --version
+docker compose version</code></pre></li>
+  </ol>
+
+  <h3>0.2 QGIS</h3>
+  <ol class="steps">
+    <li>Download QGIS from <a href="https://qgis.org/download/">qgis.org/download</a> and pick the <b>Long Term Release (LTR)</b>.</li>
+    <li>Open QGIS once to check that it starts. <b>macOS:</b> if it is blocked, right-click QGIS.app → <span class="ui">Open</span> → <span class="ui">Open Anyway</span>.</li>
+  </ol>
+
+  <h3>0.3 Download the Docker images</h3>
+  <ol class="steps">
+    <li>Run all six commands. This is the big download:
+<pre><code>docker pull imresamu/postgis:17-3.6-bookworm
+docker pull dpage/pgadmin4:9.19
+docker pull docker.osgeo.org/geoserver:2.28.2
+docker pull ghcr.io/osgeo/gdal:ubuntu-small-3.13.1
+docker pull nginx:1.31.10-alpine
+docker pull alpine:3.20</code></pre></li>
+  </ol>
+
+  <h3>0.4 Get the workshop folder</h3>
+  <div class="tabs">
+    <div class="tb"><button>With git</button><button>Without git</button></div>
+    <div class="tp">
+<pre><code>git clone https://github.com/quarticles/geostack-workshop.git
+cd geostack-workshop</code></pre></div>
+    <div class="tp">Open <a href="https://github.com/quarticles/geostack-workshop">github.com/quarticles/geostack-workshop</a> → <span class="ui">Code</span> → <span class="ui">Download ZIP</span>. Unzip it, then open a terminal inside the <code>geostack-workshop</code> folder (Windows: right-click inside the folder → <span class="ui">Open in Terminal</span>).</div>
+  </div>
+  <p>The folder already contains the Timișoara OpenStreetMap data (<code>data/timisoara.osm.pbf</code>), so starting the stack needs no internet.</p>
+
+  <h3>0.5 Start the stack and check it</h3>
+  <ol class="steps">
+    <li>Inside the <code>geostack-workshop</code> folder, start everything:
+<pre><code>docker compose up -d</code></pre>
+      Each start loads the OSM data into PostGIS and runs the liveability analysis. It takes about 1–2 minutes.</li>
+    <li>Run the check:
+<pre><code>docker compose run --rm check</code></pre></li>
+    <li>Open the three web pages: <a href="http://localhost:13000" target="webmap">localhost:13000</a> (web map), <a href="http://localhost:15050" target="pgadmin">localhost:15050</a> (pgAdmin) and <a href="http://localhost:18080/geoserver" target="geoserver">localhost:18080/geoserver</a> (GeoServer).</li>
+  </ol>
+
+  <div class="box check"><b>✔ Check</b>
+    <p>The check ends with <code>Ready.</code>:</p>
+<pre><code>  ✓ PostGIS is running
+  ✓ Data loaded: 248 parks, 469 services, 3 liveability zones
+  ✓ pgAdmin    http://localhost:15050
+  ✓ GeoServer  http://localhost:18080/geoserver
+  ✓ Web map    http://localhost:13000
+  • GeoServer layers not published yet: parks services liveability_hotspots
+      → that is expected before Block 3. To catch up:
+        docker compose exec geoserver bash /workshop/publish.sh
+
+Ready.</code></pre>
+    <p>The line <i>"GeoServer layers not published yet"</i> is expected: you publish them in chapter 3. The web map shows only the basemap until then.</p>
+  </div>
+
+  <div class="box warn"><b>Getting an error?</b>
+    <table>
+      <thead><tr><th>Symptom</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>Cannot connect to the Docker daemon</code> or <code>docker: command not found</code></td><td>Start Docker Desktop and wait until it says it is running. Then try again.</td></tr>
+        <tr><td><code>port is already allocated</code></td><td>Another program uses 15432, 15050, 18080 or 13000. Stop it, or ask the presenter.</td></tr>
+        <tr><td>A ✗ line in the check</td><td>Do what the arrow under it says. Most often: wait a minute and run the check again.</td></tr>
+        <tr><td>✗ Analysis has not finished</td><td><code>docker compose logs --tail 20 gdal analysis</code> shows what went wrong.</td></tr>
+        <tr><td><code>ERROR: /data/timisoara.osm.pbf not found</code></td><td>The folder is incomplete. Download or clone it again.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>0.6 Keep these handy</h3>
+  <table>
+    <thead><tr><th>Service</th><th>Address</th><th>Login</th></tr></thead>
+    <tbody>
+      <tr><td>Web map</td><td><a href="http://localhost:13000" target="webmap">localhost:13000</a></td><td>none</td></tr>
+      <tr><td>pgAdmin</td><td><a href="http://localhost:15050" target="pgadmin">localhost:15050</a></td><td>none, it opens straight away</td></tr>
+      <tr><td>GeoServer</td><td><a href="http://localhost:18080/geoserver" target="geoserver">localhost:18080/geoserver</a></td><td><code class="c">admin</code> / <code class="c">geoserver</code></td></tr>
+      <tr><td>PostGIS (for QGIS)</td><td>host <code class="c">localhost</code> · port <code class="c">15432</code> · database <code class="c">geoworkshop</code> · schema <code>workshop</code></td><td><code class="c">geouser</code> / <code class="c">geopass</code></td></tr>
+    </tbody>
+  </table>
+  <div class="box inst" data-note="ch0"></div>
+</section>
+
+<!-- ============================== 1 PostGIS ============================== -->
+<section class="ch" id="ch1" data-title="PostGIS & pgAdmin" data-n="1" data-grp="Workshop">
+  <h2>1. PostGIS &amp; pgAdmin</h2>
+  <div class="meta"><span class="tag">25 min</span><span class="tag">result: six answered questions</span></div>
+  <p class="goal">Explore the Timișoara data with spatial SQL, from simple counts to a spatial join.</p>
+
+  <div class="box concept"><b>Key idea: <code>geom::geography</code></b>The geometry is stored in EPSG:4326, longitude and latitude in degrees. Casting it to <code>::geography</code> makes PostGIS calculate on the Earth's surface, so <code>ST_Area</code> returns square metres and <code>ST_DWithin</code> takes metres.</div>
+
+  <h3>1.1 Open the Query Tool</h3>
+  <ol class="steps">
+    <li>Open <a href="http://localhost:15050" target="pgadmin">pgAdmin</a>. There is no login.</li>
+    <li>In the left panel expand <span class="ui">Servers → Workshop → geoworkshop (PostGIS) → Databases → geoworkshop</span>.</li>
+    <li>Click <span class="ui">geoworkshop</span>, then <span class="ui">Tools → Query Tool</span>.</li>
+    <li>For each query below: paste it, then press <kbd>F5</kbd> (or the ▶ button).</li>
+  </ol>
+  <div class="box concept"><b>See the result on a map</b>Every query returns a <code>geom</code> column. In the <span class="ui">Data Output</span> panel, click the small map button in the header of the <code>geom</code> column (<span class="ui">View all geometries</span>) to draw the result on a map, without QGIS.</div>
+  <p>The same queries, with longer comments, are in <code>sql/explore.sql</code> in the workshop folder.</p>
+
+  <h3>Q1 · What types of green space exist?</h3>
+  <pre data-q="Q1"><code>SELECT type, COUNT(*) AS count, ST_Collect(geom) AS geom
+FROM workshop.v_parks
+GROUP BY type
+ORDER BY count DESC;</code></pre>
+  <p><code>GROUP BY</code> makes one row per type and <code>COUNT(*)</code> counts the features. <code>ST_Collect</code> gathers all geometries of a type into one, so the map view shows them together.</p>
+
+  <h3>Q2 · Which are the largest parks?</h3>
+  <pre data-q="Q2"><code>SELECT
+  name,
+  ROUND(ST_Area(geom::geography)::numeric / 10000, 2) AS area_ha,
+  geom
+FROM workshop.v_parks
+ORDER BY area_ha DESC
+LIMIT 10;</code></pre>
+  <p><code>ST_Area(geom::geography)</code> gives square metres; dividing by 10 000 gives hectares. Is the largest one in the centre or on the edge of the city?</p>
+
+  <h3>Q3 · How many essential services per category?</h3>
+  <pre data-q="Q3"><code>SELECT category, COUNT(*) AS count, ST_Collect(geom) AS geom
+FROM workshop.v_services
+GROUP BY category
+ORDER BY count DESC;</code></pre>
+  <p>The four categories come from a <code>CASE WHEN</code> in the <code>v_services</code> view (<code>init/02_views.sql</code>). It groups OSM tags such as <code>amenity=school</code> or <code>shop=convenience</code> into simpler buckets.</p>
+
+  <h3>Q4 · Which services are within 500 m of a point?</h3>
+  <pre data-q="Q4"><code>SELECT name, category, geom
+FROM workshop.v_services
+WHERE ST_DWithin(
+  geom::geography,
+  ST_SetSRID(ST_MakePoint(21.2253, 45.7529), 4326)::geography,  -- Piața Victoriei (try 21.231505, 45.747116: UVT)
+  500   -- 500 metres radius
+)
+ORDER BY category, name;</code></pre>
+  <p><code>ST_DWithin(a, b, distance)</code> is true when a and b are closer than the distance. <code>ST_MakePoint(lon, lat)</code> builds a point: <b>longitude first</b>. Try the UVT campus, or your hotel.</p>
+
+  <h3>Q5 · What did the liveability analysis find?</h3>
+  <pre data-q="Q5"><code>SELECT
+  score,
+  label,
+  COUNT(*)                                                             AS polygons,
+  ROUND(ST_Area(ST_Union(geom)::geography)::numeric / 1000000, 2)    AS area_km2,
+  ST_Union(geom)                                                       AS geom
+FROM workshop.liveability_hotspots
+GROUP BY score, label
+ORDER BY score DESC;</code></pre>
+  <p>The zones were built automatically when the stack started (<code>sql/analysis.sql</code>). <code>ST_Union</code> merges the polygons of each score before the area is measured; dividing by 1 000 000 gives km².</p>
+
+  <h3>Q6 · Bonus: which services fall inside each zone?</h3>
+  <pre data-q="Q6"><code>SELECT
+  h.score,
+  h.label,
+  s.category,
+  COUNT(*) AS service_count,
+  ST_Collect(s.geom) AS geom
+FROM workshop.liveability_hotspots h
+JOIN workshop.services s
+  ON ST_Within(s.geom, h.geom)
+GROUP BY h.score, h.label, s.category
+ORDER BY h.score DESC, service_count DESC;</code></pre>
+  <p><code>ST_Within(a, b)</code> is true when a lies completely inside b. This spatial join tells you not just where the good zones are, but what makes them good.</p>
+
+  <div class="box check"><b>✔ Check</b> With the data shipped in the workshop folder you should see:
+    <ul>
+      <li><b>Q1</b> 4 types: park 167, forest 37, garden 22, recreation_ground 22.</li>
+      <li><b>Q2</b> Pădurea Verde first (about 730 ha), then Muzeul Satului Bănățean (about 15 ha).</li>
+      <li><b>Q3</b> food 233, pharmacy 114, healthcare 79, education 43.</li>
+      <li><b>Q4</b> 22 services around Piața Victoriei.</li>
+      <li><b>Q5</b> Excellent 14.21 km², Good 22.84 km², Fair 17.10 km².</li>
+      <li><b>Q6</b> 12 rows; the Excellent zone holds the most of every category (food 119).</li>
+    </ul>
+  </div>
+
+  <div class="box warn"><b>Getting an error?</b>
+    <ul>
+      <li><code>relation "workshop.v_parks" does not exist</code>: the analysis has not finished. Run <code>docker compose run --rm check</code>.</li>
+      <li>The Geometry Viewer stays empty: the query must return a column named <code>geom</code>.</li>
+      <li>Q4 returns nothing: check the order in <code>ST_MakePoint</code>, longitude (21.x) first.</li>
+    </ul>
+  </div>
+  <div class="box doc">📖 <a href="https://postgis.net/docs/reference.html">PostGIS function reference</a> · <a href="https://www.pgadmin.org/docs/pgadmin4/latest/query_tool.html">pgAdmin Query Tool</a> · <a href="https://wiki.openstreetmap.org/wiki/Map_features">OSM map features (tags)</a></div>
+  <div class="box inst" data-note="ch1"></div>
+</section>
+
+<!-- ============================== 2 QGIS ============================== -->
+<section class="ch" id="ch2" data-title="QGIS" data-n="2" data-grp="Workshop">
+  <h2>2. QGIS</h2>
+  <div class="meta"><span class="tag">20 min</span><span class="tag">result: a styled liveability map</span></div>
+  <p class="goal">Connect QGIS directly to PostGIS, load the three analysis layers and style them.</p>
+
+  <h3>2.1 Connect and load</h3>
+  <ol class="steps">
+    <li>In QGIS: <span class="ui">Layer → Add Layer → Add PostGIS Layers…</span> → <span class="ui">New</span>. Fill in:
+      <div class="form">
+        <span>Name</span><span><code class="c">geoworkshop</code></span>
+        <span>Host</span><span><code class="c">localhost</code></span>
+        <span>Port</span><span><code class="c">15432</code></span>
+        <span>Database</span><span><code class="c">geoworkshop</code></span>
+      </div>
+      Under <span class="ui">Authentication → Basic</span>: user <code class="c">geouser</code>, password <code class="c">geopass</code>. Click <span class="ui">Test Connection</span>, then <span class="ui">OK</span>.</li>
+    <li>Click <span class="ui">Connect</span>, expand the <span class="ui">workshop</span> schema, select <b>parks</b>, <b>services</b> and <b>liveability_hotspots</b>, click <span class="ui">Add</span>, then <span class="ui">Close</span>.</li>
+  </ol>
+
+  <h3>2.2 Style the layers</h3>
+  <ol class="steps">
+    <li><b>parks:</b> double-click the layer → <span class="ui">Symbology</span> → <span class="ui">Single Symbol</span> → fill colour <code class="c">#2d8c3c</code>, opacity 60 %, stroke <code class="c">#1a5c38</code>, width 0.3.</li>
+    <li><b>services:</b> <span class="ui">Symbology</span> → <span class="ui">Categorized</span> → value <code>category</code> → <span class="ui">Classify</span>. Colours: education <code class="c">#3498db</code>, healthcare <code class="c">#e74c3c</code>, pharmacy <code class="c">#9b59b6</code>, food <code class="c">#e67e22</code>.</li>
+    <li><b>liveability_hotspots:</b> <span class="ui">Symbology</span> → <span class="ui">Graduated</span> → value <code>score</code> → colour ramp <span class="ui">YlGn</span> → 3 classes → <span class="ui">Classify</span>.</li>
+    <li>Drag the layers into this order, top to bottom: services, parks, liveability_hotspots.</li>
+    <li>Optional basemap: in the <span class="ui">Browser</span> panel open <span class="ui">XYZ Tiles</span> and double-click <span class="ui">OpenStreetMap</span>. Drag it to the bottom.</li>
+  </ol>
+
+  <div class="box check"><b>✔ Check</b>Three rings of green to yellow around the parks, darkest in the centre; parks drawn over them; coloured dots for the services. Click a zone with <span class="ui">Identify Features</span>: you see its <code>score</code> and <code>label</code>.</div>
+  <div class="box warn"><b>Getting an error?</b>
+    <ul>
+      <li><i>Connection refused</i>: the stack is not running, or the port is not <code>15432</code>.</li>
+      <li>The schema list is empty: you connected to the wrong database; it is <code>geoworkshop</code>.</li>
+      <li>QGIS asks for the password again: tick <span class="ui">Store</span> next to user and password in the connection.</li>
+    </ul>
+  </div>
+  <div class="box doc">📖 <a href="https://docs.qgis.org/latest/en/docs/user_manual/managing_data_source/opening_data.html#database-related-tools">QGIS: database connections</a> · <a href="https://docs.qgis.org/latest/en/docs/user_manual/working_with_vector/vector_properties.html#symbology-properties">QGIS: symbology</a></div>
+  <div class="box inst" data-note="ch2"></div>
+</section>
+
+<!-- ============================== 3 GeoServer ============================== -->
+<section class="ch" id="ch3" data-title="GeoServer" data-n="3" data-grp="Workshop">
+  <h2>3. GeoServer</h2>
+  <div class="meta"><span class="tag">20 min</span><span class="tag">result: workshop:parks, workshop:services, workshop:liveability_hotspots</span></div>
+  <p class="goal">Publish the three layers as OGC web services (WMS and WFS), with the workshop styles.</p>
+
+  <div class="box concept"><b>WMS and WFS</b>WMS sends rendered map images (PNG), which is efficient for complex polygons. WFS sends the features themselves (here GeoJSON), so the browser can style them and show popups. GeoServer serves both from the same data.</div>
+
+  <p>Log in to <a href="http://localhost:18080/geoserver" target="geoserver">GeoServer</a> with <code class="c">admin</code> / <code class="c">geoserver</code>.</p>
+
+  <h3>3.1 Workspace</h3>
+  <ol class="steps">
+    <li><span class="ui">Data → Workspaces</span> → <span class="ui">Add new workspace</span>:
+      <div class="form">
+        <span>Name</span><span><code class="c">workshop</code></span>
+        <span>Namespace URI</span><span><code class="c">http://workshop</code></span>
+      </div>
+      Click <span class="ui">Submit</span>.</li>
+  </ol>
+
+  <h3>3.2 PostGIS store</h3>
+  <ol class="steps">
+    <li><span class="ui">Data → Stores</span> → <span class="ui">Add new Store</span> → <span class="ui">PostGIS</span>:
+      <div class="form">
+        <span>Workspace</span><span><code>workshop</code></span>
+        <span>Data Source Name</span><span><code class="c">postgis</code></span>
+        <span>host</span><span><code class="c">postgis</code> (the Docker service name, <b>not</b> localhost)</span>
+        <span>port</span><span><code class="c">5432</code> (inside Docker, not 15432)</span>
+        <span>database</span><span><code class="c">geoworkshop</code></span>
+        <span>schema</span><span><code class="c">workshop</code></span>
+        <span>user</span><span><code class="c">geouser</code></span>
+        <span>passwd</span><span><code class="c">geopass</code></span>
+      </div>
+      Click <span class="ui">Save</span>.</li>
+  </ol>
+
+  <h3>3.3 Styles</h3>
+  <ol class="steps">
+    <li><span class="ui">Data → Styles</span> → <span class="ui">Add a new style</span>:
+      <div class="form">
+        <span>Name</span><span><code class="c">parks</code></span>
+        <span>Workspace</span><span><code>workshop</code></span>
+        <span>Format</span><span><code>SLD</code></span>
+      </div>
+      Under <span class="ui">Upload a style file</span> → <span class="ui">Choose File</span> → pick <code>geoserver/styles/parks.sld</code> from the workshop folder → <span class="ui">Upload…</span> → <span class="ui">Save</span>.</li>
+    <li>Repeat for <code class="c">services</code> (<code>services.sld</code>) and <code class="c">hotspots</code> (<code>hotspots.sld</code>).</li>
+  </ol>
+
+  <h3>3.4 Layers</h3>
+  <ol class="steps">
+    <li><span class="ui">Data → Layers</span> → <span class="ui">Add a new layer</span> → <span class="ui">workshop:postgis</span>. Click <span class="ui">Publish</span> next to <b>parks</b>.</li>
+    <li>On the <span class="ui">Data</span> tab, under <span class="ui">Bounding Boxes</span>: click <span class="ui">Compute from data</span>, then <span class="ui">Compute from native bounds</span>.</li>
+    <li>On the <span class="ui">Publishing</span> tab, set <span class="ui">Default Style</span> to <b>workshop:parks</b>. Click <span class="ui">Save</span>.</li>
+    <li>Repeat for <b>services</b> (style <b>workshop:services</b>) and <b>liveability_hotspots</b> (style <b>workshop:hotspots</b>).</li>
+    <li><span class="ui">Data → Layer Preview</span> → <b>workshop:liveability_hotspots</b> → <span class="ui">OpenLayers</span>.</li>
+  </ol>
+
+  <div class="box check"><b>✔ Check</b>The Layer Preview shows the three zones in green to yellow. <code>docker compose run --rm check</code> now ends with <code>✓ GeoServer layers published (Block 3 done)</code>.</div>
+
+  <div class="box concept"><b>Fell behind?</b>One command does all of 3.1 to 3.4, so you can continue with chapter 4. Run it inside the workshop folder:
+<pre><code>docker compose exec geoserver bash /workshop/publish.sh</code></pre></div>
+
+  <div class="box warn"><b>Getting an error?</b>
+    <ul>
+      <li>The store does not save (<i>connection refused</i>): host must be <code>postgis</code> and port <code>5432</code>. Inside Docker, <code>localhost</code> is GeoServer itself.</li>
+      <li>The style is not in the <span class="ui">Default Style</span> list: it was saved without the <code>workshop</code> workspace. Edit the style and set it.</li>
+      <li>The preview is empty: the bounding boxes were not computed (step 2 of 3.4).</li>
+    </ul>
+  </div>
+  <div class="box doc">📖 <a href="https://docs.geoserver.org/main/en/user/data/database/postgis/index.html">GeoServer: PostGIS store</a> · <a href="https://docs.geoserver.org/main/en/user/styling/webadmin/index.html">GeoServer: styles</a> · <a href="https://docs.geoserver.org/main/en/user/data/webadmin/layerpreview/index.html">GeoServer: layer preview</a></div>
+  <div class="box inst" data-note="ch3"></div>
+</section>
+
+<!-- ============================== 4 Web map ============================== -->
+<section class="ch" id="ch4" data-title="Web map" data-n="4" data-grp="Workshop">
+  <h2>4. Web map</h2>
+  <div class="meta"><span class="tag">15 min</span><span class="tag">result: the liveability map in the browser</span></div>
+  <p class="goal">See the GeoServer layers in a Leaflet web map, and try a few things in the browser console.</p>
+
+  <ol class="steps">
+    <li>Open <a href="http://localhost:13000" target="webmap">localhost:13000</a> (refresh it if it was already open).</li>
+    <li>Switch layers on and off with the checkboxes; drag the opacity sliders to compare them.</li>
+    <li>Click a coloured dot: a popup shows the service name and category.</li>
+    <li>Open the browser console (<kbd>F12</kbd> → <span class="ui">Console</span>) and paste these one at a time:
+<pre><code>// Zoom in on Piața Victoriei
+map.setView([45.7529, 21.2253], 15)
+
+// Drop a marker
+L.marker([45.7529, 21.2253]).addTo(map).bindPopup("I live here!").openPopup()
+
+// Open the raw WFS data (GeoJSON) in a new tab
+window.open('http://localhost:18080/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=workshop:services&outputFormat=application/json')</code></pre></li>
+    <li>Optional: open <code>web/index.html</code> in a text editor. The two WMS layers are one line each (<code>L.tileLayer.wms</code>); the WFS layer is a <code>fetch()</code> plus <code>L.geoJSON</code>.</li>
+  </ol>
+
+  <div class="box check"><b>✔ Check</b>The panel says <code>✓ All layers loaded</code>; you see the three zones, the parks and the service dots over a light basemap.</div>
+  <div class="box warn"><b>Getting an error?</b> The panel tells you what is wrong:
+    <ul>
+      <li><i>GeoServer is up, but the workshop layers aren't published yet</i>: finish chapter 3, or run the catch-up command, then refresh.</li>
+      <li><i>GeoServer is not answering</i>: the stack is not running or GeoServer is still starting. Run the check.</li>
+      <li>No basemap: the basemap comes from the internet (CARTO). The workshop layers still work without it.</li>
+    </ul>
+  </div>
+  <div class="box doc">📖 <a href="https://leafletjs.com/reference.html">Leaflet reference</a> · <a href="https://leafletjs.com/examples.html">Leaflet tutorials</a> · <a href="https://docs.geoserver.org/main/en/user/services/wfs/index.html">GeoServer WFS</a></div>
+  <div class="box inst" data-note="ch4"></div>
+</section>
+
+<!-- ============================== 5 Wrap-up ============================== -->
+<section class="ch" id="ch5" data-title="Wrap-up & clean up" data-n="5" data-grp="End">
+  <h2>5. Wrap-up</h2>
+  <div class="meta"><span class="tag">5 min</span></div>
+
+  <h3>Now you know how to</h3>
+  <ol>
+    <li>load OpenStreetMap data into PostGIS with GDAL (<code>gdal/load.sh</code>);</li>
+    <li>measure distances and areas in metres with <code>::geography</code>, and join layers spatially;</li>
+    <li>connect QGIS to PostGIS and style layers by category and by value;</li>
+    <li>publish PostGIS tables as WMS and WFS with GeoServer;</li>
+    <li>show those services in a Leaflet web map.</li>
+  </ol>
+
+  <h3>Keep learning</h3>
+  <table>
+    <tbody>
+      <tr><td>Try it in the browser</td><td><a href="https://www.crunchydata.com/developers/tutorials">Crunchy Data tutorials</a> (PostGIS in the browser) · <a href="https://overpass-turbo.eu">overpass-turbo.eu</a> (OSM tags) · <a href="https://leafletjs.com/examples.html">Leaflet tutorials</a></td></tr>
+      <tr><td>Documentation</td><td><a href="https://postgis.net/docs/">PostGIS</a> · <a href="https://docs.qgis.org">QGIS</a> · <a href="https://docs.geoserver.org">GeoServer</a> · <a href="https://gdal.org">GDAL</a> · <a href="https://wiki.openstreetmap.org/wiki/Map_features">OSM tags</a></td></tr>
+      <tr><td>Go deeper</td><td><a href="https://postgis.net/workshops/postgis-intro/">PostGIS workshop</a> · <a href="https://docs.qgis.org/latest/en/docs/training_manual/">QGIS training manual</a> · <a href="https://download.geofabrik.de">Geofabrik OSM extracts</a></td></tr>
+      <tr><td>Community</td><td><a href="https://www.osgeo.org">OSGeo</a> · <a href="https://gis.stackexchange.com">GIS Stack Exchange</a></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Clean up</h3>
+  <ol class="steps">
+    <li>Stop the stack (your data is kept for next time):
+<pre><code>docker compose down</code></pre></li>
+    <li>Or remove everything, including the database and GeoServer settings:
+<pre><code>docker compose down -v</code></pre></li>
+  </ol>
+
+  <h3>About Quarticle</h3>
+  <p><a href="https://quarticle.ch">Quarticle</a> turns complex geospatial data into actionable, real-time intelligence, built on open standards and open-source tools such as PostGIS, GeoServer, QGIS and GDAL. This workshop is developed and delivered by Quarticle Research in Timișoara.</p>
+  <p>Starting again, or a new session on the same computer? <span class="ui">Reset ticks</span> at the top of the page unticks every step.</p>
+</section>
+
+<footer>
+  Workbook for the workshop <i>Is Timișoara a Liveable City?</i>, FOSS4G Europe 2026, Timișoara.<br>
+  Data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Text: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Code: MIT. © 2026 Quarticle.
+</footer>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var store = {
+    get:function(k,d){try{var v=localStorage.getItem('geostack:'+k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+    set:function(k,v){try{localStorage.setItem('geostack:'+k,JSON.stringify(v));}catch(e){}}
+  };
+
+  /* ---------- instructor notes (local file, not published) ---------- */
+  var notes=window.INSTRUCTOR_NOTES;
+  document.querySelectorAll('.box.inst[data-note]').forEach(function(b){
+    if(notes&&notes[b.dataset.note]) b.innerHTML='<b>Instructor</b>'+notes[b.dataset.note]; else b.remove();
+  });
+
+  /* ---------- table of contents ---------- */
+  var sections=[].slice.call(document.querySelectorAll('section.ch'));
+  var toc=document.getElementById('toc'), jump=document.getElementById('jump'), lastGrp=null;
+  sections.forEach(function(s){
+    if(s.dataset.grp!==lastGrp){lastGrp=s.dataset.grp;var g=document.createElement('div');g.className='grp';g.textContent=lastGrp;toc.appendChild(g);}
+    var a=document.createElement('a');a.href='#'+s.id;a.dataset.for=s.id;
+    var label=(s.dataset.n?s.dataset.n+' · ':'')+s.dataset.title;
+    var t=document.createElement('span');t.textContent=label;
+    var n=document.createElement('span');n.className='n';
+    a.appendChild(t);a.appendChild(n);toc.appendChild(a);
+    var o=document.createElement('option');o.value=s.id;o.textContent=label;jump.appendChild(o);
+  });
+  jump.addEventListener('change',function(){location.hash=jump.value;});
+
+  /* ---------- tabs (OS tabs stay in sync) ---------- */
+  function guessOS(){var p=((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'').toLowerCase();
+    if(p.indexOf('mac')>-1)return'mac';if(p.indexOf('linux')>-1)return'linux';return'win';}
+  function showTab(tabs,i){
+    tabs.querySelectorAll('.tb button').forEach(function(b,j){b.classList.toggle('on',i===j);});
+    tabs.querySelectorAll('.tp').forEach(function(p,j){p.classList.toggle('on',i===j);});
+  }
+  function setOS(v){store.set('os',v);
+    document.querySelectorAll('.tabs').forEach(function(t){
+      var bs=[].slice.call(t.querySelectorAll('.tb button'));
+      var i=bs.findIndex(function(b){return b.dataset.os===v;}); if(i>-1)showTab(t,i);
+    });}
+  document.querySelectorAll('.tabs').forEach(function(t){
+    var bs=[].slice.call(t.querySelectorAll('.tb button'));
+    bs.forEach(function(b,i){b.addEventListener('click',function(){ if(b.dataset.os)setOS(b.dataset.os); else showTab(t,i); });});
+    showTab(t,0);
+  });
+  setOS(store.get('os',guessOS()));
+
+  /* ---------- checkboxes and progress ---------- */
+  var done=store.get('done',{}), all=[];
+  sections.forEach(function(s){
+    s.querySelectorAll('ol.steps').forEach(function(ol,oi){
+      [].slice.call(ol.children).forEach(function(li,li_i){
+        var id=s.id+'-'+oi+'-'+li_i;
+        var wrap=document.createElement('div');wrap.className='txt';
+        while(li.firstChild)wrap.appendChild(li.firstChild);
+        var cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label','Step done');
+        li.appendChild(cb);li.appendChild(wrap);
+        cb.checked=!!done[id];li.classList.toggle('checked',cb.checked);
+        cb.addEventListener('change',function(){done[id]=cb.checked;li.classList.toggle('checked',cb.checked);store.set('done',done);progress();});
+        all.push({id:id,sec:s.id});
+      });
+    });
+  });
+  function progress(){
+    var n=0;all.forEach(function(x){if(done[x.id])n++;});
+    document.getElementById('bar').style.width=(all.length?100*n/all.length:0)+'%';
+    sections.forEach(function(s){
+      var mine=all.filter(function(x){return x.sec===s.id;}),k=mine.filter(function(x){return done[x.id];}).length;
+      var a=toc.querySelector('a[data-for="'+s.id+'"]');
+      a.querySelector('.n').textContent=mine.length?(k===mine.length?'✓':k+'/'+mine.length):'';
+      a.classList.toggle('done',mine.length>0&&k===mine.length);
+    });
+  }
+  progress();
+  document.getElementById('reset').addEventListener('click',function(){
+    if(!confirm('Untick every step on this page?'))return; done={};store.set('done',done);
+    document.querySelectorAll('ol.steps>li').forEach(function(li){li.classList.remove('checked');li.querySelector('input').checked=false;});progress();});
+
+  /* ---------- copy ---------- */
+  function copy(text,el){
+    function ok(){el.classList.add('copied');setTimeout(function(){el.classList.remove('copied');},900);}
+    function fallback(){var t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(t);}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(ok,fallback);}else fallback();
+  }
+  document.querySelectorAll('pre').forEach(function(pre){
+    var b=document.createElement('button');b.className='cp';b.type='button';b.textContent='Copy';
+    b.addEventListener('click',function(){copy(pre.querySelector('code').innerText.replace(/\n$/,''),b);});
+    pre.appendChild(b);
+  });
+  document.querySelectorAll('code.c').forEach(function(c){c.title='Click to copy';c.addEventListener('click',function(){copy(c.innerText,c);});});
+
+  /* ---------- instructor mode (only when instructor-notes.js is present) ---------- */
+  if(notes){
+    document.getElementById('inst-label').hidden=false;
+    var inst=document.getElementById('inst');
+    inst.checked=store.get('inst',false)||location.hash==='#instructor';
+    document.body.classList.toggle('instructor',inst.checked);
+    inst.addEventListener('change',function(){store.set('inst',inst.checked);document.body.classList.toggle('instructor',inst.checked);});
+  }
+
+  /* ---------- active chapter ---------- */
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){
+    toc.querySelectorAll('a').forEach(function(a){a.classList.toggle('active',a.dataset.for===e.target.id);});
+    jump.value=e.target.id;}});},{rootMargin:'-30% 0px -60% 0px'});
+  sections.forEach(function(s){io.observe(s);});
+})();
+</script>
+</body>
+</html>
