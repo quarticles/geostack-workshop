@@ -6,8 +6,7 @@ OpenStreetMap data with PostGIS, QGIS, GeoServer and Leaflet.
 
 | You are… | Start here |
 |---|---|
-| A participant, before the workshop | [`SETUP.md`](SETUP.md) — install, pull images, test |
-| A participant, during the workshop | [`docs/handbook.html`](docs/handbook.html) — the four blocks, step by step |
+| A participant | **[The workbook](https://quarticles.github.io/geostack-workshop/)** — setup (chapter 0, at home) and the four blocks, step by step |
 | The instructor | this file |
 
 ## Quick start
@@ -47,6 +46,15 @@ docker compose exec geoserver bash /workshop/publish.sh
 **Start over.** `docker compose down -v` wipes the database and GeoServer config;
 `docker compose up -d` rebuilds everything in about a minute.
 
+**The workbook** is `docs/index.html`, one self-contained page served by
+GitHub Pages (`main` → `/docs`). It also works opened straight from disk.
+After changing the SQL or the images, run `python3 tools/check-docs.py`: it
+fails if the page no longer matches `sql/explore.sql` or `docker-compose.yml`.
+
+**Instructor notes.** Copy `docs/instructor-notes.example.js` to
+`docs/instructor-notes.js` (gitignored, never published) and edit it. The
+workbook then shows an *Instructor* switch with your notes in each chapter.
+
 **The OSM data.** `data/timisoara.osm.pbf` is a ~3 MB extract cut from the
 Geofabrik Romania file. To rebuild it with fresher data (needs
 [osmium](https://osmcode.org/osmium-tool/)):
@@ -64,7 +72,7 @@ osmium extract -b 21.17,45.71,21.30,45.80 -s smart -S types=multipolygon \
 ```
 geostack-workshop/
 ├── docker-compose.yml          ← the whole stack
-├── SETUP.md                    ← participant pre-workshop checklist
+├── SETUP.md                    ← points to the workbook, chapter 0
 ├── data/timisoara.osm.pbf      ← OSM extract, loaded at startup
 ├── gdal/                       ← load.sh + osmconf.ini (OSM → PostGIS)
 ├── init/                       ← 01_setup.sql (first start), 02_views.sql (views)
@@ -76,8 +84,12 @@ geostack-workshop/
 │   └── publish.sh              ← Block 3 catch-up
 ├── web/index.html              ← Leaflet web map (Block 4)
 ├── pgadmin/                    ← pre-configured connection
-├── tools/check.sh              ← "is my stack ready?"
-└── docs/                       ← handbook + resources
+├── tools/
+│   ├── check.sh                ← "is my stack ready?"
+│   └── check-docs.py           ← does the workbook still match the code?
+└── docs/
+    ├── index.html              ← the workbook (GitHub Pages)
+    └── instructor-notes.example.js
 ```
 
 ---
