@@ -77,7 +77,7 @@ SELECT name, category, geom
 FROM workshop.v_services
 WHERE ST_DWithin(
   geom::geography,
-  ST_SetSRID(ST_MakePoint(21.2253, 45.7529), 4326)::geography,  -- swap coords above to explore
+  ST_SetSRID(ST_MakePoint(21.2253, 45.7529), 4326)::geography,  -- Piața Victoriei (try 21.231505, 45.747116: UVT)
   500   -- 500 metres radius
 )
 ORDER BY category, name;
