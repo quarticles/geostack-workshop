@@ -552,12 +552,13 @@ docker compose version</pre>
 
       <h3>Step 3 — Pull the Docker images</h3>
       <div class="card">
-        <p>These images total around 2 GB. Run the commands below at home — this avoids large downloads on conference Wi-Fi.</p>
+        <p>These images total around 2 GB. Run the commands below at home — on conference Wi-Fi this download can take more than 30 minutes.</p>
         <pre>docker pull imresamu/postgis:17-3.6-bookworm
-docker pull dpage/pgadmin4:latest
+docker pull dpage/pgadmin4:9.19
 docker pull docker.osgeo.org/geoserver:2.28.2
 docker pull ghcr.io/osgeo/gdal:ubuntu-small-3.13.1
-docker pull nginx:alpine</pre>
+docker pull nginx:1.31.10-alpine
+docker pull alpine:3.20</pre>
       </div>
 
       <h3>Step 4 — Start the stack</h3>
@@ -568,9 +569,9 @@ docker pull nginx:alpine</pre>
           <span class="callout-icon">🪟</span>
           <span><strong>Windows:</strong> use <strong>PowerShell</strong> or <strong>Windows Terminal</strong> — right-click inside the <code>geostack/</code> folder and choose <em>Open in Terminal</em>. Avoid the old Command Prompt; some commands behave differently there.</span>
         </div>
-        <p style="margin-top:0.75rem">This starts all five services in the background. The first launch also loads the Timișoara OSM data and runs the liveability analysis automatically — this takes <strong>2–3 minutes</strong>. Once it's had time to run, confirm it completed:</p>
-        <pre>docker compose logs --tail 5 gdal</pre>
-        <p>You should see <code>All data loaded. Stack is ready!</code> at the end of the output. This command works identically on Windows, macOS, and Linux.</p>
+        <p style="margin-top:0.75rem">This starts the stack in the background. Each launch also loads the Timișoara OSM data (shipped in the <code>data/</code> folder — no internet needed) and runs the liveability analysis automatically — this takes about <strong>1–2 minutes</strong>. Once it's had time to run, confirm it completed:</p>
+        <pre>docker compose logs --tail 5 analysis</pre>
+        <p>You should see <code>ANALYSIS COMPLETE</code> at the end of the output. This command works identically on Windows, macOS, and Linux.</p>
       </div>
 
       <div class="callout callout-tip">
@@ -857,30 +858,52 @@ ORDER BY h.score DESC, service_count DESC;</pre>
         <li>
           <div class="step-num">3</div>
           <div class="step-body">
+            <strong>Upload the three styles</strong>
+            <em>Data → Styles → Add a new style</em>
+            <table class="cred-table" style="margin-top:0.5rem">
+              <thead><tr><th>Field</th><th>Value</th></tr></thead>
+              <tbody>
+                <tr><td>Name</td><td><span class="mono">parks</span></td></tr>
+                <tr><td>Workspace</td><td><span class="mono">workshop</span></td></tr>
+                <tr><td>Format</td><td><span class="mono">SLD</span></td></tr>
+              </tbody>
+            </table>
+            Under <em>Upload a style file</em> → <em>Choose File</em> → pick <code>geoserver/styles/parks.sld</code> from the workshop folder → click <em>Upload…</em> → <em>Save</em>.
+            Repeat for <strong>services</strong> (<code>services.sld</code>) and <strong>hotspots</strong> (<code>hotspots.sld</code>).
+          </div>
+        </li>
+        <li>
+          <div class="step-num">4</div>
+          <div class="step-body">
             <strong>Publish the parks layer</strong>
             After saving the store you will see a list of available tables. Click <em>Publish</em> next to <strong>parks</strong>.
             <ul style="list-style:disc;padding-left:1.2rem;margin-top:0.4rem;font-size:0.9rem">
-              <li>Go to the <em>Publishing</em> tab → Default Style: select <strong>parks</strong></li>
+              <li>Go to the <em>Publishing</em> tab → Default Style: select <strong>workshop:parks</strong></li>
               <li>Scroll to <em>Bounding Boxes</em> → <em>Compute from data</em> → <em>Compute from native bounds</em></li>
               <li>Click <em>Save</em></li>
             </ul>
           </div>
         </li>
         <li>
-          <div class="step-num">4</div>
+          <div class="step-num">5</div>
           <div class="step-body">
             <strong>Publish services and liveability_hotspots</strong>
-            Repeat step 3 for <strong>services</strong> (style: <em>services</em>) and <strong>liveability_hotspots</strong> (style: <em>hotspots</em>). To add more tables: <em>Data → Layers → Add a new layer</em> → select the postgis store.
+            Repeat step 4 for <strong>services</strong> (style: <em>workshop:services</em>) and <strong>liveability_hotspots</strong> (style: <em>workshop:hotspots</em>). To add more tables: <em>Data → Layers → Add a new layer</em> → select the postgis store.
           </div>
         </li>
         <li>
-          <div class="step-num">5</div>
+          <div class="step-num">6</div>
           <div class="step-body">
             <strong>Preview a layer</strong>
             <em>Data → Layer Preview</em> → find <strong>workshop:liveability_hotspots</strong> → click <em>OpenLayers</em>. You should see the three scored zones in the browser.
           </div>
         </li>
       </ol>
+
+      <div class="callout callout-info">
+        <span class="callout-icon">⏩</span>
+        <span><strong>Fell behind?</strong> One command does all of the steps above, so you can carry on with Block 4. Run it in the workshop folder:<br><code>docker compose exec geoserver bash /workshop/publish.sh</code></span>
+      </div>
 
       <div class="callout callout-tip">
         <span class="callout-icon">💡</span>
