@@ -48,14 +48,17 @@ Then install the **QuickMapServices** plugin for background basemaps:
 
 These images total around 2 GB. Downloading them at home means you can work even if conference Wi-Fi is slow.
 
-Open a terminal and run all five commands:
+On conference Wi-Fi this download can take more than 30 minutes, so please do it at home.
+
+Open a terminal and run all six commands:
 
 ```
 docker pull imresamu/postgis:17-3.6-bookworm
-docker pull dpage/pgadmin4:latest
+docker pull dpage/pgadmin4:9.19
 docker pull docker.osgeo.org/geoserver:2.28.2
 docker pull ghcr.io/osgeo/gdal:ubuntu-small-3.13.1
-docker pull nginx:alpine
+docker pull nginx:1.31.10-alpine
+docker pull alpine:3.20
 ```
 
 You can confirm the images are ready with:
@@ -77,13 +80,13 @@ docker compose up -d
 
 > **Windows:** open **PowerShell** or **Windows Terminal** (right-click inside the `geostack/` folder → *Open in Terminal*). Avoid the old Command Prompt — some commands behave differently there.
 
-The first launch loads the Timișoara map data and runs the liveability analysis automatically. **Wait 2–3 minutes**, then confirm the analysis completed:
+Each launch loads the Timișoara map data (shipped in the `data/` folder, no internet needed) and runs the liveability analysis automatically. **Wait 1–2 minutes**, then confirm the analysis completed:
 
 ```
-docker compose logs --tail 5 gdal
+docker compose logs --tail 5 analysis
 ```
 
-You should see `All data loaded. Stack is ready!` at the end. This command works on Windows, macOS, and Linux.
+You should see `ANALYSIS COMPLETE` at the end. This command works on Windows, macOS, and Linux.
 
 ### Verify all three services are running
 

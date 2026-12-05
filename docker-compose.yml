@@ -6,7 +6,7 @@
 # This single file starts the entire GIS stack with one command:
 #   docker compose up -d
 #
-# Five services are defined below. Docker Compose starts them in the right
+# Seven services are defined below (two of them run once and exit). Docker Compose starts them in the right
 # order, connects them to each other over an internal network, and keeps
 # them running. You don't need to install PostGIS, GeoServer or GDAL
 # on your machine — Docker handles everything.
@@ -24,7 +24,7 @@
 #
 # Useful commands:
 #   docker compose up -d              start everything in the background
-#   docker compose logs -f gdal       watch the OSM data loading live
+#   docker compose logs -f gdal analysis   watch the data load + analysis live
 #   docker compose ps                 check which services are running
 #   docker compose down               stop everything (data is preserved)
 #   docker compose down -v            wipe all data and start completely fresh
@@ -40,8 +40,8 @@ services:
   #
   # 01_setup.sql is mounted to /docker-entrypoint-initdb.d and runs automatically
   # on first start (creates extensions + schema). 02_views.sql is NOT mounted here
-  # because it references tables that don't exist until GDAL loads data — running
-  # it at init time crashes PostgreSQL. load.sh calls it explicitly after loading.
+  # because it references tables that don't exist until GDAL loads data — the
+  # "analysis" service below runs it after loading.
   postgis:
     image: imresamu/postgis:17-3.6-bookworm
     container_name: geostack_postgis
@@ -89,7 +89,7 @@ services:
   # The servers.json file pre-configures the connection to PostGIS so you
   # don't have to fill in the host/port/credentials manually.
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.19   # pinned: the reimport script depends on its internals
     container_name: geostack_pgadmin
     restart: unless-stopped
     environment:
@@ -134,6 +134,7 @@ services:
       - "18080:8080"
     volumes:
       - geoserver_data:/opt/geoserver_data   # styles and layer config persist
+      - ./geoserver:/workshop:ro              # styles + publish.sh (Block 3 catch-up)
     depends_on:
       postgis:
         condition: service_healthy
@@ -151,21 +152,18 @@ services:
   # ── GDAL ──────────────────────────────────────────────────────────────────────
   # GDAL (Geospatial Data Abstraction Library) is the Swiss Army knife of
   # geospatial data — it reads and writes almost any spatial format.
-  # Here we use it as a one-shot loader: it takes the Timișoara OSM file,
-  # converts it to PostGIS tables, then runs the liveability analysis.
+  # Here we use it as a one-shot loader: it reads the Timișoara OSM extract
+  # (data/timisoara.osm.pbf, shipped with the workshop) into PostGIS tables.
+  # No internet needed.
   #
   # This container EXITS WITH CODE 0 WHEN DONE — that is completely normal!
-  # It finishes its job (loading data) and stops. The other services keep running.
   # Follow its progress with: docker compose logs -f gdal
-  #
-  # Data source: place timisoara.osm in the data/ folder before running.
-  # If the file is missing, GDAL downloads it from the Overpass API.
   gdal:
     image: ghcr.io/osgeo/gdal:ubuntu-small-3.13.1
     container_name: geostack_gdal
     restart: "no"                      # run once and exit — do not restart
     environment:
-      # These are passed to psql and ogr2ogr inside the container.
+      # Passed to ogr2ogr inside the container.
       # "postgis" below is the internal Docker network hostname of the
       # PostGIS container — containers talk to each other by service name.
       PGHOST: postgis
@@ -173,24 +171,47 @@ services:
       PGDATABASE: geoworkshop
       PGUSER: geouser
       PGPASSWORD: geopass
-      OSM_BBOX: "21.17,45.71,21.30,45.80"   # bounding box for Timișoara
     volumes:
-      - ./data:/data            # place timisoara.osm here
-      - ./init:/init            # SQL files for views and indexes
-      - ./sql:/sql              # SQL files for the liveability analysis
-      - ./gdal:/gdal:ro         # load.sh and osmconf.ini (read-only)
-      - gdal_tmp:/tmp/osm       # temporary storage for the downloaded OSM file
+      - ./data:/data:ro         # timisoara.osm.pbf lives here
+      - ./gdal:/gdal:ro         # load.sh and osmconf.ini
     depends_on:
       postgis:
         condition: service_healthy
     command: ["bash", "/gdal/load.sh"]
+
+  # ── Analysis ──────────────────────────────────────────────────────────────────
+  # Runs once GDAL has loaded the data: builds the workshop views
+  # (init/02_views.sql), then the liveability analysis (sql/analysis.sql).
+  # It reuses the PostGIS image only for its psql client — nothing extra to
+  # download. ON_ERROR_STOP makes it stop (and exit non-zero) at the first
+  # SQL error instead of carrying on.
+  #
+  # Also exits with code 0 when done. Check it with:
+  #   docker compose logs --tail 5 analysis   →  "ANALYSIS COMPLETE"
+  analysis:
+    image: imresamu/postgis:17-3.6-bookworm
+    container_name: geostack_analysis
+    restart: "no"
+    environment:
+      PGHOST: postgis
+      PGPORT: "5432"
+      PGDATABASE: geoworkshop
+      PGUSER: geouser
+      PGPASSWORD: geopass
+    volumes:
+      - ./init:/init:ro
+      - ./sql:/sql:ro
+    depends_on:
+      gdal:
+        condition: service_completed_successfully
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init/02_views.sql", "-f", "/sql/analysis.sql"]
 
   # ── nginx ─────────────────────────────────────────────────────────────────────
   # nginx is a lightweight web server. Its only job here is to serve the
   # web/index.html file — the Leaflet web map from Block 4.
   # Open it at http://localhost:13000 once GeoServer is ready.
   nginx:
-    image: nginx:alpine
+    image: nginx:1.31.10-alpine
     container_name: geostack_nginx
     restart: unless-stopped
     ports:
@@ -208,5 +229,4 @@ volumes:
   postgis_data:
   pgadmin_data:
   geoserver_data:
-  gdal_tmp:
   pgpass_fixed:

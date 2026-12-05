@@ -3,7 +3,8 @@
 -- "Is Timișoara a Liveable City?" · FOSS4G Europe 2026 · Quarticle
 -- ─────────────────────────────────────────────────────────────────────────────
 --
--- This script is run automatically by the GDAL container on startup.
+-- This script is run automatically by the analysis container on startup,
+-- right after the GDAL container has loaded the OSM data. Safe to re-run.
 -- It builds the liveability analysis step by step:
 --
 --   parks              — green spaces extracted from OSM
@@ -25,11 +26,13 @@
 
 
 -- ── Step 1: Extract green spaces ─────────────────────────────────────────────
--- parks_osm was loaded by the GDAL container from a targeted Overpass query
--- (ways + relations by leisure/landuse tag, then all member nodes via ._;>;).
--- This gives complete polygon geometry even for large parks whose outer rings
--- extend beyond the generic bbox download boundary.
+-- parks_osm holds only green-space polygons (filtered by the GDAL loader).
+-- The OSM extract keeps complete outlines even for large parks whose outer
+-- ring extends beyond the Timișoara bounding box.
 
+-- v_parks (created below) depends on the parks table, so drop it first —
+-- otherwise PostgreSQL refuses to drop the table on a re-run.
+DROP VIEW  IF EXISTS workshop.v_parks;
 DROP TABLE IF EXISTS workshop.parks;
 CREATE TABLE workshop.parks AS
 SELECT
@@ -53,7 +56,6 @@ CREATE OR REPLACE VIEW workshop.v_parks AS
 SELECT id, name, type, geom FROM workshop.parks;
 
 SELECT 'Parks found: ' || COUNT(*) FROM workshop.parks;
-SELECT id, name, type, geom FROM workshop.parks LIMIT 20;
 
 
 -- ── Step 2: Extract essential services ───────────────────────────────────────
@@ -82,7 +84,6 @@ ALTER TABLE workshop.services ADD PRIMARY KEY (id);
 CREATE INDEX services_geom_idx ON workshop.services USING GIST(geom);
 
 SELECT 'Services found: ' || COUNT(*) FROM workshop.services;
-SELECT id, name, category, geom FROM workshop.services LIMIT 20;
 
 
 -- ── Step 3: 400m buffers around parks ────────────────────────────────────────
@@ -110,7 +111,6 @@ FROM workshop.park_buffers;
 SELECT 'Park coverage (km²): ' ||
   ROUND(ST_Area(geom::geography)::numeric / 1000000, 2)
 FROM workshop.park_coverage;
-SELECT geom FROM workshop.park_coverage;
 
 
 -- ── Step 4: 500m buffers around services ─────────────────────────────────────
@@ -133,7 +133,6 @@ FROM workshop.service_buffers;
 SELECT 'Service coverage (km²): ' ||
   ROUND(ST_Area(geom::geography)::numeric / 1000000, 2)
 FROM workshop.service_coverage;
-SELECT geom FROM workshop.service_coverage;
 
 
 -- ── Step 5: Ranked liveability hotspots (heatmap-style) ─────────────────────
@@ -186,8 +185,7 @@ SELECT layer, features FROM (
 ) s;
 
 SELECT score, label, COUNT(*) AS polygons,
-  ROUND(ST_Area(ST_Union(geom)::geography)::numeric / 1000000, 2) AS area_km2,
-  ST_Union(geom) AS geom
+  ROUND(ST_Area(ST_Union(geom)::geography)::numeric / 1000000, 2) AS area_km2
 FROM workshop.liveability_hotspots
 GROUP BY score, label ORDER BY score DESC;
 

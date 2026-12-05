@@ -14,31 +14,41 @@ A 90-minute hands-on workshop using PostGIS, QGIS, GeoServer, and Leaflet to ana
 | Service   | Image                                  | URL / Port                           |
 |-----------|----------------------------------------|--------------------------------------|
 | PostGIS   | imresamu/postgis:17-3.6-bookworm       | localhost:15432                      |
-| pgAdmin   | dpage/pgadmin4:latest                  | http://localhost:15050               |
+| pgAdmin   | dpage/pgadmin4:9.19                    | http://localhost:15050               |
 | GeoServer | docker.osgeo.org/geoserver:2.28.2      | http://localhost:18080/geoserver     |
-| GDAL      | ghcr.io/osgeo/gdal:ubuntu-small-3.13.1 | runs once at startup, then exits     |
-| nginx     | nginx:alpine                           | http://localhost:13000               |
+| GDAL      | ghcr.io/osgeo/gdal:ubuntu-small-3.13.1 | loads the OSM data, then exits       |
+| analysis  | imresamu/postgis:17-3.6-bookworm       | runs the SQL analysis, then exits    |
+| nginx     | nginx:1.31.10-alpine                   | http://localhost:13000               |
 
 Credentials — pgAdmin: `workshop@foss4g.eu` / `workshop` · GeoServer: `admin` / `geoserver` · PostGIS: `geouser` / `geopass`
 
 ---
 
-## Pre-load the OSM data (instructor — do this before the workshop)
+## The OSM data (instructor)
 
-Pre-baking `timisoara.osm` avoids Overpass rate-limiting when many students start the stack simultaneously.
+The workshop ships its data: `data/timisoara.osm.pbf`, a ~3 MB OpenStreetMap
+extract of Timișoara. No internet is needed at startup, so the public Overpass
+API can't rate-limit the room.
+
+To rebuild it with fresher data (needs [osmium](https://osmcode.org/osmium-tool/)):
 
 ```bash
-# wget
-wget -q "https://overpass-api.de/api/map?bbox=21.17,45.71,21.30,45.80" \
-     -O data/timisoara.osm
-
-# or curl (needs a User-Agent — Overpass rejects the default curl UA)
-curl -L -A "workshop/1.0" \
-     "https://overpass-api.de/api/map?bbox=21.17,45.71,21.30,45.80" \
-     -o data/timisoara.osm
+curl -LO https://download.geofabrik.de/europe/romania-latest.osm.pbf
+osmium extract -b 21.17,45.71,21.30,45.80 -s smart -S types=multipolygon \
+  -f pbf,add_metadata=false -o data/timisoara.osm.pbf romania-latest.osm.pbf
 ```
 
-Place the file at `data/timisoara.osm`. The GDAL container picks it up automatically; if absent, it downloads at startup (internet required).
+`-s smart` keeps complete outlines for parks that cross the bounding box edge.
+
+Data © OpenStreetMap contributors, available under the [ODbL](https://opendatacommons.org/licenses/odbl/).
+
+## Block 3 catch-up
+
+If a student falls behind in GeoServer, one command does every Block 3 step:
+
+```bash
+docker compose exec geoserver bash /workshop/publish.sh
+```
 
 ---
 
@@ -51,7 +61,7 @@ geostack/
 ├── SETUP.md                    ← student pre-workshop checklist
 │
 ├── data/
-│   └── timisoara.osm           ← place here before the workshop
+│   └── timisoara.osm.pbf       ← OSM extract, loaded at startup
 │
 ├── init/                       ← auto-run by PostGIS on first start
 │   ├── 01_setup.sql
@@ -63,12 +73,13 @@ geostack/
 │
 ├── sql/
 │   ├── explore.sql             ← Block 1 student queries
-│   └── analysis.sql            ← liveability analysis (auto-run)
+│   └── analysis.sql            ← liveability analysis (auto-run by "analysis")
 │
 ├── web/
 │   └── index.html              ← Leaflet web map (Block 4)
 │
 ├── geoserver/
+│   ├── publish.sh              ← Block 3 catch-up (one command)
 │   └── styles/
 │       ├── parks.sld
 │       ├── services.sld

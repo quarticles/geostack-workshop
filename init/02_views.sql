@@ -1,6 +1,6 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 02_views.sql
--- Run by the GDAL container after OSM data is loaded.
+-- Run by the analysis container after the GDAL container has loaded the data.
 -- Creates spatial indexes, primary keys, and three workshop views.
 -- ─────────────────────────────────────────────────────────────────────────────
 --
