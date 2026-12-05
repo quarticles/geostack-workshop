@@ -59,26 +59,13 @@ SELECT 'Parks found: ' || COUNT(*) FROM workshop.parks;
 
 
 -- ── Step 2: Extract essential services ───────────────────────────────────────
+-- The categories (education, healthcare, pharmacy, food) are defined once,
+-- in the v_services view (init/02_views.sql). Here we store that view as a
+-- table so it can get a primary key and a spatial index.
 DROP TABLE IF EXISTS workshop.services;
 CREATE TABLE workshop.services AS
-SELECT
-  ogc_fid AS id,
-  COALESCE(name, 'Unnamed') AS name,
-  CASE
-    WHEN amenity IN ('school', 'university', 'college', 'kindergarten') THEN 'education'
-    WHEN amenity IN ('hospital', 'clinic', 'doctors')                   THEN 'healthcare'
-    WHEN amenity = 'pharmacy'                                           THEN 'pharmacy'
-    WHEN amenity IN ('supermarket', 'marketplace')
-      OR shop   IN ('supermarket', 'convenience')                       THEN 'food'
-    ELSE 'other'
-  END AS category,
-  wkb_geometry AS geom
-FROM workshop.poi_osm
-WHERE amenity IN (
-  'school', 'university', 'college', 'kindergarten',
-  'hospital', 'clinic', 'doctors', 'pharmacy',
-  'supermarket', 'marketplace'
-) OR shop IN ('supermarket', 'convenience');
+SELECT id, name, category, geom
+FROM workshop.v_services;
 
 ALTER TABLE workshop.services ADD PRIMARY KEY (id);
 CREATE INDEX services_geom_idx ON workshop.services USING GIST(geom);

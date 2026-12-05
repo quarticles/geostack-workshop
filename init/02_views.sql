@@ -57,7 +57,6 @@ SELECT
     WHEN amenity = 'pharmacy'                                           THEN 'pharmacy'
     WHEN amenity IN ('supermarket', 'marketplace')
       OR shop   IN ('supermarket', 'convenience')                       THEN 'food'
-    ELSE 'other'
   END AS category,
   wkb_geometry AS geom
 FROM workshop.poi_osm
