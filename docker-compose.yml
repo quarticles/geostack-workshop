@@ -13,7 +13,7 @@
 #
 # Access points once the stack is up:
 #   Web map:   http://localhost:13000
-#   pgAdmin:   http://localhost:15050   →  workshop@foss4g.eu / workshop
+#   pgAdmin:   http://localhost:15050   (no login — opens straight away)
 #   GeoServer: http://localhost:18080/geoserver  →  admin / geoserver
 #   PostGIS:   localhost:15432  db=geoworkshop  user=geouser  pass=geopass
 #
@@ -25,7 +25,7 @@
 # Useful commands:
 #   docker compose up -d              start everything in the background
 #   docker compose logs -f gdal analysis   watch the data load + analysis live
-#   docker compose ps                 check which services are running
+#   docker compose run --rm check     is everything ready? one line per service
 #   docker compose down               stop everything (data is preserved)
 #   docker compose down -v            wipe all data and start completely fresh
 # ─────────────────────────────────────────────────────────────────────────────
@@ -205,6 +205,23 @@ services:
       gdal:
         condition: service_completed_successfully
     command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init/02_views.sql", "-f", "/sql/analysis.sql"]
+
+  # ── Check (on demand) ─────────────────────────────────────────────────────────
+  # Not started by `docker compose up` (it's in the "tools" profile).
+  # Run it any time to see whether the stack is ready:
+  #   docker compose run --rm check
+  check:
+    image: imresamu/postgis:17-3.6-bookworm   # already pulled; has psql + bash
+    profiles: ["tools"]
+    environment:
+      PGHOST: postgis
+      PGPORT: "5432"
+      PGDATABASE: geoworkshop
+      PGUSER: geouser
+      PGPASSWORD: geopass
+    volumes:
+      - ./tools:/tools:ro
+    entrypoint: ["bash", "/tools/check.sh"]
 
   # ── nginx ─────────────────────────────────────────────────────────────────────
   # nginx is a lightweight web server. Its only job here is to serve the

@@ -1,0 +1,13 @@
+# Files that run inside the Linux containers must keep LF line endings,
+# even when the repo is cloned on Windows (core.autocrlf would turn them into
+# CRLF, and bash fails on "\r"; pgpass would get "geopass\r" as the password).
+*.sh          text eol=lf
+*.sql         text eol=lf
+*.ini         text eol=lf
+*.sld         text eol=lf
+*.json        text eol=lf
+pgadmin/pgpass text eol=lf
+
+# Binary data — never touch.
+*.pbf  binary
+*.png  binary

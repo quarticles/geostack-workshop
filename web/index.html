@@ -127,7 +127,7 @@
   // ── Map initialisation ──────────────────────────────────────────────────────
   // L.map('map') creates a Leaflet map inside the <div id="map"> element.
   // setView([lat, lon], zoom) centres the map on Timișoara city centre.
-  const map = L.map('map').setView([45.7489, 21.2257], 13);
+  const map = L.map('map').setView([45.7529, 21.2253], 13);
 
   // CartoDB Positron — light grey/white basemap, minimal labels.
   // Good for thematic analysis: the basemap recedes, your data layers stand out.
@@ -169,20 +169,44 @@
     education: '#3498db',   // blue
     healthcare: '#e74c3c',  // red
     pharmacy:   '#9b59b6',  // purple
-    food:       '#e67e22',  // orange
-    other:      '#95a5a6'   // grey
+    food:       '#e67e22'   // orange
   };
+  const GREY = '#95a5a6';   // fallback for an unexpected category
+
+  // OSM names are typed by anyone, so treat them as text, never as HTML.
+  const esc = s => String(s).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   const services = L.layerGroup().addTo(map);
 
   // fetch() is the browser's built-in function for making HTTP requests.
   // We ask GeoServer for the services layer in GeoJSON format.
+  // Two different things can go wrong, so we tell them apart:
+  //   - GeoServer doesn't answer at all     → fetch itself fails
+  //   - GeoServer answers, but the layer isn't published yet (Block 3)
+  //                                          → it replies with an error, not JSON
+  const showError = html => { st.innerHTML = html; st.className = 'error'; };
+
   fetch(
     `${GS}/ows?service=WFS&version=2.0.0&request=GetFeature` +
     `&typeName=${WS}:services&outputFormat=application/json&maxFeatures=1000`
   )
-    .then(response => response.json())
+    .catch(() => {
+      showError('GeoServer is not answering.<br>Is the stack running? Wait a minute and refresh.');
+      return null;
+    })
+    .then(response => {
+      if (!response) return null;
+      const isJson = (response.headers.get('content-type') || '').includes('json');
+      if (!response.ok || !isJson) {
+        showError('GeoServer is up, but the workshop layers aren\'t published yet.<br>' +
+                  'Finish Block 3, or run the catch-up command, then refresh.');
+        return null;
+      }
+      return response.json();
+    })
     .then(geojson => {
+      if (!geojson) return;
       // L.geoJSON() reads a GeoJSON FeatureCollection and draws each feature.
       L.geoJSON(geojson, {
 
@@ -190,7 +214,7 @@
         // L.circleMarker draws a circle whose size stays fixed as you zoom.
         pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
           radius:      6,
-          fillColor:   catColor[feature.properties.category] || '#95a5a6',
+          fillColor:   catColor[feature.properties.category] || GREY,
           color:       '#fff',   // white border
           weight:      1.5,
           fillOpacity: 0.9
@@ -199,20 +223,16 @@
         // onEachFeature: called once per feature — attach a popup here.
         onEachFeature: (feature, layer) => {
           const p     = feature.properties;
-          const color = catColor[p.category] || '#95a5a6';
+          const color = catColor[p.category] || GREY;
           layer.bindPopup(
-            `<strong>${p.name}</strong><br>` +
-            `<span style="color:${color}">${p.category}</span>`
+            `<strong>${esc(p.name)}</strong><br>` +
+            `<span style="color:${color}">${esc(p.category)}</span>`
           );
         }
       }).addTo(services);
 
       st.textContent = '✓ All layers loaded';
       st.className   = 'ok';
-    })
-    .catch(() => {
-      st.innerHTML = 'GeoServer not ready yet.<br>Wait a moment and refresh.';
-      st.className = 'error';
     });
 
   // ── Layer toggles ───────────────────────────────────────────────────────────
@@ -255,10 +275,10 @@
   console.log('Block 4 exercises — paste into the Console:');
   console.log('');
   console.log('// Zoom into the city centre');
-  console.log('map.setView([45.7489, 21.2257], 15)');
+  console.log('map.setView([45.7529, 21.2253], 15)');
   console.log('');
   console.log('// Drop a marker anywhere on the map');
-  console.log('L.marker([45.7489, 21.2257]).addTo(map).bindPopup("I live here!").openPopup()');
+  console.log('L.marker([45.7529, 21.2253]).addTo(map).bindPopup("I live here!").openPopup()');
   console.log('');
   console.log('// The WFS endpoint — open in a new browser tab');
   console.log(`"${GS}/ows?service=WFS&version=2.0.0&request=GetFeature&typeName=${WS}:services&outputFormat=application/json"`);
